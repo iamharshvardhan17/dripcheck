@@ -140,3 +140,19 @@ textarea,
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Mobile-first behaviour ---------- */
+@media (max-width: 767px) {
+  body.has-tabbar {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  /* 16px inputs stop iOS from zooming the page on focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+body {
+  overscroll-behavior-y: none;
+}

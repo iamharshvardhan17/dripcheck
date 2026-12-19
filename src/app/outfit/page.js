@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
-import { getClothes, incrementWear } from '@/lib/store';
+import { getClothes, incrementWear, fetchClothesFromCloud } from '@/lib/store';
 import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
 import {
@@ -34,6 +34,7 @@ export default function OutfitPage() {
   useEffect(() => {
     const loadedClothes = getClothes();
     setClothes(loadedClothes);
+    fetchClothesFromCloud().then(setClothes);
 
     const month = new Date().getMonth(); // 0 = Jan, 11 = Dec
     if (month >= 3 && month <= 5) {

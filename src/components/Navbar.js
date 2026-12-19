@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shirt, Menu, X, ArrowRight, User, LogOut, Sparkles, ChevronDown } from 'lucide-react';
-import { getCurrentUser, logoutUser } from '@/lib/auth';
+import { Shirt, Menu, X, ArrowRight, User, LogOut, Sparkles, ChevronDown, LayoutDashboard } from 'lucide-react';
+import { getCurrentUser, logoutUser, initAuthListener } from '@/lib/auth';
 import AuthModal from './AuthModal';
 
 export default function Navbar() {
@@ -13,6 +13,7 @@ export default function Navbar() {
   const [user, setUser] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
   const userMenuRef = useRef(null);
 
   const isLandingPage = pathname === '/';
@@ -26,16 +27,36 @@ export default function Navbar() {
   // Sync auth state
   useEffect(() => {
     setUser(getCurrentUser());
+    // Completes Google sign-in after redirect and keeps session in sync
+    const stopAuth = initAuthListener();
 
     const handleAuthChange = (e) => {
       setUser(e?.detail || getCurrentUser());
     };
+    const handleOpenAuth = (e) => {
+      setAuthMode(e?.detail?.mode || 'login');
+      setIsAuthModalOpen(true);
+    };
 
     window.addEventListener('wardrobe_auth_changed', handleAuthChange);
+    window.addEventListener('capsul_open_auth', handleOpenAuth);
     return () => {
+      stopAuth();
       window.removeEventListener('wardrobe_auth_changed', handleAuthChange);
+      window.removeEventListener('capsul_open_auth', handleOpenAuth);
     };
   }, []);
+
+  // Reserve room for the mobile bottom tab bar
+  useEffect(() => {
+    document.body.classList.toggle('has-tabbar', !isLandingPage);
+    return () => document.body.classList.remove('has-tabbar');
+  }, [isLandingPage]);
+
+  const openAuth = (mode) => {
+    setAuthMode(mode);
+    setIsAuthModalOpen(true);
+  };
 
   // Close user dropdown on outside click
   useEffect(() => {
@@ -182,14 +203,14 @@ export default function Navbar() {
                 <>
                   <button
                     type="button"
-                    onClick={() => setIsAuthModalOpen(true)}
+                    onClick={() => openAuth('login')}
                     className="text-xs font-semibold text-gray-700 hover:text-brand-600 px-3 py-2 rounded-lg transition-colors"
                   >
                     Sign In
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsAuthModalOpen(true)}
+                    onClick={() => openAuth('signup')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm hover:shadow transition-all"
                   >
                     <span>Get Started</span>
@@ -201,6 +222,15 @@ export default function Navbar() {
 
             {/* Mobile Menu Button */}
             <div className="flex md:hidden items-center gap-2">
+              {!user && (
+                <button
+                  type="button"
+                  onClick={() => openAuth('login')}
+                  className="h-9 px-4 rounded-full text-sm font-semibold text-white bg-brand-600"
+                >
+                  Sign In
+                </button>
+              )}
               {user && (
                 <div className="w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
                   {user.name?.charAt(0) || 'U'}
@@ -210,7 +240,7 @@ export default function Navbar() {
                 type="button"
                 onClick={toggleMenu}
                 aria-label="Toggle navigation menu"
-                className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="p-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 {isMobileMenuOpen ? (
                   <X className="w-6 h-6" />
@@ -264,7 +294,7 @@ export default function Navbar() {
                   type="button"
                   onClick={() => {
                     closeMenu();
-                    setIsAuthModalOpen(true);
+                    openAuth('login');
                   }}
                   className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm"
                 >
@@ -282,7 +312,40 @@ export default function Navbar() {
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         onAuthSuccess={(u) => setUser(u)}
+        initialMode={authMode}
       />
+
+      {/* Mobile bottom tab bar (app-style navigation) */}
+      {!isLandingPage && (
+        <nav
+          aria-label="Main"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-gray-200/80"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="grid grid-cols-3 h-16">
+            {[
+              { name: 'Home', href: '/dashboard', Icon: LayoutDashboard },
+              { name: 'Wardrobe', href: '/wardrobe', Icon: Shirt },
+              { name: 'Outfits', href: '/outfit', Icon: Sparkles },
+            ].map(({ name, href, Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                    active ? 'text-brand-600' : 'text-gray-500'
+                  }`}
+                >
+                  <Icon className="w-6 h-6" strokeWidth={active ? 2.4 : 1.8} />
+                  {name}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </>
   );
 }

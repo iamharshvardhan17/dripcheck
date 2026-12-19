@@ -140,13 +140,74 @@ export function setCurrentUser(user) {
   }
 }
 
+const AVATAR_BG = 'dc4a35,ef6650';
+
+function avatarFor(name) {
+  return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name || 'U')}&backgroundColor=${AVATAR_BG}`;
+}
+
+/** Convert a Supabase user object into the app's session user shape */
+export function toSessionUser(sbUser) {
+  if (!sbUser) return null;
+  const meta = sbUser.user_metadata || {};
+  const provider = sbUser.app_metadata?.provider === 'google' ? 'google' : 'email';
+  const name = meta.full_name || meta.name || (sbUser.email || 'User').split('@')[0];
+  return {
+    id: sbUser.id,
+    name,
+    email: sbUser.email,
+    provider,
+    avatar: meta.avatar_url || meta.picture || avatarFor(name),
+    emailConfirmed: !!sbUser.email_confirmed_at,
+  };
+}
+
+/** Friendly message for network / backend problems */
+function friendlyError(error, fallback) {
+  const msg = (error && error.message) || '';
+  if (/failed to fetch|networkerror|fetch failed|load failed/i.test(msg)) {
+    return 'Cannot reach the server. Check your internet connection and try again.';
+  }
+  return msg || fallback;
+}
+
+/**
+ * Keep the app session in sync with the real Supabase session.
+ * This is what completes a Google sign-in after the redirect back to the app.
+ * Call once on app start. Returns an unsubscribe function.
+ */
+export function initAuthListener() {
+  if (typeof window === 'undefined') return () => {};
+  supabase.auth
+    .getSession()
+    .then(({ data }) => {
+      const u = toSessionUser(data?.session?.user);
+      if (u) setCurrentUser(u);
+      else if (getCurrentUser()) setCurrentUser(null);
+    })
+    .catch(() => {});
+  const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const u = toSessionUser(session?.user);
+    const prev = getCurrentUser();
+    if ((u && u.id) !== (prev && prev.id)) setCurrentUser(u);
+  });
+  return () => sub?.subscription?.unsubscribe();
+}
+
+/** Open the sign in / sign up popup from anywhere in the app */
+export function openAuthModal(mode = 'login') {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('capsul_open_auth', { detail: { mode } }));
+  }
+}
+
 /**
  * Register a new user with real Supabase Auth (and temp email blocker)
  */
 export async function registerWithEmail({ name, email, password }) {
   const sanitizedName = (name || '').trim();
   const sanitizedEmail = (email || '').trim().toLowerCase();
-  const cleanPassword = (password || '').trim();
+  const cleanPassword = password || '';
 
   if (!sanitizedName) throw new Error('Please enter your full name.');
   if (!sanitizedEmail) throw new Error('Please enter your email address.');
@@ -155,46 +216,37 @@ export async function registerWithEmail({ name, email, password }) {
   if (tempCheck.isTemp) {
     throw new Error(tempCheck.reason || 'Disposable email addresses are not permitted.');
   }
-
   if (cleanPassword.length < 6) {
     throw new Error('Password must be at least 6 characters long.');
   }
 
-  // 1. Register with real Supabase Auth
-  const { data, error } = await supabase.auth.signUp({
-    email: sanitizedEmail,
-    password: cleanPassword,
-    options: {
-      data: {
-        full_name: sanitizedName,
-        avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(sanitizedName)}&backgroundColor=9333ea,a855f7`,
+  let result;
+  try {
+    result = await supabase.auth.signUp({
+      email: sanitizedEmail,
+      password: cleanPassword,
+      options: {
+        emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
+        data: { full_name: sanitizedName, avatar_url: avatarFor(sanitizedName) },
       },
-    },
-  });
-
-  if (error) {
-    throw new Error(error.message);
+    });
+  } catch (e) {
+    throw new Error(friendlyError(e, 'Registration failed. Please try again.'));
   }
+  const { data, error } = result;
+  if (error) throw new Error(friendlyError(error, 'Registration failed.'));
 
   const sbUser = data.user;
-  if (!sbUser) {
-    throw new Error('Registration failed. Please try again.');
-  }
-
-  // Check if user already exists
+  if (!sbUser) throw new Error('Registration failed. Please try again.');
   if (sbUser.identities && sbUser.identities.length === 0) {
     throw new Error('An account with this email already exists. Please switch to Sign In.');
   }
 
-  const sessionUser = {
-    id: sbUser.id,
-    name: sanitizedName,
-    email: sanitizedEmail,
-    provider: 'email',
-    avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(sanitizedName)}&backgroundColor=9333ea,a855f7`,
-    emailConfirmed: !!sbUser.email_confirmed_at,
-  };
-
+  const sessionUser = toSessionUser(sbUser);
+  // No session means the project requires email confirmation first
+  if (!data.session) {
+    return { ...sessionUser, needsConfirmation: true };
+  }
   setCurrentUser(sessionUser);
   return sessionUser;
 }
@@ -204,75 +256,65 @@ export async function registerWithEmail({ name, email, password }) {
  */
 export async function loginWithEmail({ email, password }) {
   const sanitizedEmail = (email || '').trim().toLowerCase();
-  const cleanPassword = (password || '').trim();
+  const cleanPassword = password || '';
 
   if (!sanitizedEmail || !cleanPassword) {
     throw new Error('Please enter both email and password.');
   }
 
-  const tempCheck = isTempEmail(sanitizedEmail);
-  if (tempCheck.isTemp) {
-    throw new Error(tempCheck.reason || 'Disposable email addresses are not permitted.');
+  let result;
+  try {
+    result = await supabase.auth.signInWithPassword({
+      email: sanitizedEmail,
+      password: cleanPassword,
+    });
+  } catch (e) {
+    throw new Error(friendlyError(e, 'Sign in failed. Please try again.'));
   }
-
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: sanitizedEmail,
-    password: cleanPassword,
-  });
-
+  const { data, error } = result;
   if (error) {
-    throw new Error(error.message || 'Invalid email or password.');
+    if (/email not confirmed/i.test(error.message)) {
+      throw new Error('Please confirm your email first. Check your inbox for the link.');
+    }
+    throw new Error(friendlyError(error, 'Invalid email or password.'));
   }
 
-  const sbUser = data.user;
-  const fullName = sbUser?.user_metadata?.full_name || sanitizedEmail.split('@')[0];
-
-  const sessionUser = {
-    id: sbUser.id,
-    name: fullName,
-    email: sbUser.email,
-    provider: 'email',
-    avatar: sbUser?.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName)}&backgroundColor=9333ea,a855f7`,
-  };
-
+  const sessionUser = toSessionUser(data.user);
   setCurrentUser(sessionUser);
   return sessionUser;
 }
 
 /**
- * Login with Google OAuth via Supabase
+ * Login with Google OAuth via Supabase.
+ * Redirects to Google; the session is completed by initAuthListener() on return.
  */
 export async function loginWithGoogle() {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${origin}/dashboard`,
-      queryParams: {
-        access_type: 'offline',
-        prompt: 'consent',
-      },
-    },
-  });
-
-  if (error) {
-    // If Google OAuth credentials are not yet enabled in Supabase dashboard, provide friendly demo fallback
-    console.warn('Supabase Google OAuth notice:', error.message);
-    const demoGoogleUser = {
-      id: 'google-demo-user',
-      name: 'Harsh Vardhan',
-      email: 'iamharshvardhan17@gmail.com',
+  let result;
+  try {
+    result = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
-    };
-    setCurrentUser(demoGoogleUser);
-    return demoGoogleUser;
+      options: {
+        redirectTo: `${origin}/dashboard`,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+  } catch (e) {
+    throw new Error(friendlyError(e, 'Google sign-in failed.'));
   }
 
+  const { data, error } = result;
+  if (error) {
+    if (/not enabled|unsupported provider/i.test(error.message)) {
+      throw new Error('Google sign-in is not enabled for this app yet.');
+    }
+    throw new Error(friendlyError(error, 'Google sign-in failed.'));
+  }
   if (data?.url && typeof window !== 'undefined') {
     window.location.href = data.url;
   }
+  return null; // page is redirecting
 }
 
 /**

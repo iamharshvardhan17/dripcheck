@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
-import { getClothes, getStats } from '@/lib/store';
+import { getClothes, getStats, fetchClothesFromCloud } from '@/lib/store';
 import { CATEGORIES } from '@/lib/constants';
 import {
   Shirt,
@@ -42,6 +42,14 @@ export default function DashboardPage() {
     const loadedStats = getStats();
     setClothes(loadedClothes);
     setStats(loadedStats);
+    const sync = () =>
+      fetchClothesFromCloud().then((c) => {
+        setClothes(c);
+        setStats(getStats());
+      });
+    sync();
+    window.addEventListener('capsul_auth_changed', sync);
+    return () => window.removeEventListener('capsul_auth_changed', sync);
   }, []);
 
   const getGreeting = () => {

@@ -6,6 +6,7 @@ import ClothCard from '@/components/ClothCard';
 import AddClothModal from '@/components/AddClothModal';
 import {
   getClothes,
+  fetchClothesFromCloud,
   addCloth,
   updateCloth,
   deleteCloth,
@@ -46,6 +47,10 @@ export default function WardrobePage() {
     const loaded = getClothes();
     setClothes(loaded);
     setIsLoaded(true);
+    const sync = () => fetchClothesFromCloud().then(setClothes);
+    sync();
+    window.addEventListener('capsul_auth_changed', sync);
+    return () => window.removeEventListener('capsul_auth_changed', sync);
   }, []);
 
   // Handlers for clothing mutations
