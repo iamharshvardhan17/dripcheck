@@ -1,82 +1,78 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { Sparkles } from 'lucide-react';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
 
+// Parts of the page a visitor can always use (navigation and the sign-in popup)
+const ALWAYS_ALLOWED = 'header, nav[aria-label="Main"], [role="dialog"], [data-guest-ok]';
+// Anything that "does" something on the page
+const ACTIONS = 'button, input, select, textarea, label, [role="button"], [contenteditable="true"]';
+
 /**
- * Locks a page for signed-out visitors: they can see it blurred,
- * but cannot use it until they sign in or sign up (popup opens automatically).
+ * Visitors can browse the page freely. The moment they try to use it
+ * (tap a button, type, pick an option) the sign up popup opens instead.
  */
 export default function AuthGate({ children }) {
-  const [ready, setReady] = useState(false);
   const [user, setUser] = useState(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    let alive = true;
+    setMounted(true);
     setUser(getCurrentUser());
-
-    // Wait for Supabase to finish restoring / completing a Google sign-in
-    const finish = () => {
-      if (!alive) return;
-      setUser(getCurrentUser());
-      setReady(true);
-    };
-    supabase.auth.getSession().then(() => setTimeout(finish, 150)).catch(finish);
-
     const onAuth = (e) => setUser(e?.detail ?? getCurrentUser());
     window.addEventListener('capsul_auth_changed', onAuth);
-    return () => {
-      alive = false;
-      window.removeEventListener('capsul_auth_changed', onAuth);
-    };
+    return () => window.removeEventListener('capsul_auth_changed', onAuth);
   }, []);
 
-  const locked = ready && !user;
-
-  // Pop the sign in window as soon as a visitor lands on a locked page
   useEffect(() => {
-    if (locked) {
-      const t = setTimeout(() => openAuthModal('login'), 300);
-      return () => clearTimeout(t);
-    }
-  }, [locked]);
+    if (user) return;
+
+    const block = (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || el.closest(ALWAYS_ALLOWED)) return;
+      if (!el.closest(ACTIONS)) return; // plain text / links stay usable
+      if (getCurrentUser()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'click' || e.type === 'keydown') openAuthModal('signup');
+    };
+    const onKey = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') block(e);
+    };
+
+    // Capture phase so we run before the page's own handlers
+    document.addEventListener('pointerdown', block, true);
+    document.addEventListener('click', block, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', block, true);
+      document.removeEventListener('click', block, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [user]);
 
   return (
     <>
       {children}
 
-      {(!ready || locked) && (
+      {/* Gentle, non-blocking hint for visitors */}
+      {mounted && !user && (
         <div
-          className="fixed inset-x-0 bottom-0 top-16 z-30 flex items-center justify-center px-6 bg-white/60 backdrop-blur-md"
-          aria-live="polite"
+          data-guest-ok
+          className="fixed inset-x-0 z-30 px-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 flex justify-center pointer-events-none"
         >
-          {locked && (
-            <div className="w-full max-w-sm text-center bg-white rounded-3xl shadow-lift border border-gray-100 p-7">
-              <div className="mx-auto w-12 h-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
-                <Lock className="w-6 h-6" />
-              </div>
-              <h2 className="text-xl font-display font-bold text-gray-900">Sign in to continue</h2>
-              <p className="text-sm text-gray-600 mt-2">
-                Create a free account or sign in to build your wardrobe and get outfit ideas.
-              </p>
-              <button
-                type="button"
-                onClick={() => openAuthModal('signup')}
-                className="mt-6 w-full h-12 rounded-xl text-base font-semibold text-white bg-brand-600 hover:bg-brand-700"
-              >
-                Sign Up
-              </button>
-              <button
-                type="button"
-                onClick={() => openAuthModal('login')}
-                className="mt-2 w-full h-12 rounded-xl text-base font-semibold text-gray-700 hover:bg-gray-50"
-              >
-                I already have an account
-              </button>
-            </div>
-          )}
+          <div className="pointer-events-auto flex items-center gap-3 pl-4 pr-1.5 py-1.5 rounded-full bg-gray-900 text-white shadow-lift max-w-md w-full sm:w-auto">
+            <Sparkles className="w-4 h-4 text-brand-300 flex-shrink-0" />
+            <span className="text-sm flex-1">You&apos;re looking around. Sign up to start using it.</span>
+            <button
+              type="button"
+              onClick={() => openAuthModal('signup')}
+              className="h-9 px-4 rounded-full text-sm font-semibold bg-brand-600 hover:bg-brand-500 flex-shrink-0"
+            >
+              Sign Up
+            </button>
+          </div>
         </div>
       )}
     </>
