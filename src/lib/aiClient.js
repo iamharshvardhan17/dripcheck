@@ -45,8 +45,8 @@ export function aiTagPhoto(imageDataUrl) {
  * outfit has the same shape as the rule-based engine's, so the page renders both the same way.
  */
 export async function aiSuggestOutfits(clothes, { occasion, season, note }) {
-  const slim = clothes.map(({ id, name, category, subcategory, colorName, occasions, seasons, timesWorn, favorite }) => ({
-    id, name, category, subcategory, colorName, occasions, seasons, timesWorn, favorite,
+  const slim = clothes.map(({ id, name, category, subcategory, colorName, occasions, seasons, timesWorn, favorite, lastWornDays }) => ({
+    id, name, category, subcategory, colorName, occasions, seasons, timesWorn, favorite, lastWornDays,
   }));
   const res = await postAI('/api/ai/outfit', { clothes: slim, occasion, season, note });
   if (!res.ok || !Array.isArray(res.data?.outfits)) return { ok: false, status: res.status };

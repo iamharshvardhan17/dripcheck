@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
-  X,
   Search,
   Shirt,
   Layers,
@@ -19,6 +18,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { getLooks, saveLook, deleteLook } from '@/lib/looks';
+import { useWearLog, dayKey, dayLabel } from '@/lib/wearLog';
+import OutfitFigure, { Thumb } from './OutfitFigure';
 
 // The order people usually dress in; also the order the tabs appear.
 const SLOTS = [
@@ -35,25 +36,14 @@ const TRAY_ORDER = ['outerwear', 'ethnic', 'tops', 'bottoms', 'shoes', 'accessor
 const lookKey = (ids) => ids.map(String).sort().join('|');
 const EMPTY = { tops: [], bottoms: [], shoes: [], accessories: [], outerwear: [], ethnic: [] };
 
-function Thumb({ item, className = '' }) {
-  const Icon = SLOT_BY_VALUE[item.category]?.icon || Shirt;
-  return item.imageUrl ? (
-    <img src={item.imageUrl} alt="" loading="lazy" draggable="false" className={`object-cover ${className}`} />
-  ) : (
-    <div className={`flex items-center justify-center ${className}`} style={{ backgroundColor: item.color || '#e5e7eb' }}>
-      <Icon className="w-1/2 h-1/2 text-white/90 drop-shadow" />
-    </div>
-  );
-}
-
 /** Lets a person build an outfit piece by piece from their own clothes. */
-export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
+export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate = null }) {
   const [picks, setPicks] = useState(EMPTY);
   const [tab, setTab] = useState('tops');
   const [query, setQuery] = useState('');
   const [looks, setLooks] = useState([]);
   const [notice, setNotice] = useState('');
-  const [wornKeys, setWornKeys] = useState(() => new Set()); // outfits already logged in this visit
+  const days = useWearLog();
 
   const byId = useMemo(() => new Map(clothes.map((c) => [String(c.id), c])), [clothes]);
 
@@ -125,20 +115,23 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
 
   const pickedKey = lookKey(pickedItems.map((i) => i.id));
   const alreadySaved = looks.some((look) => lookKey(look.itemIds) === pickedKey);
-  const wornNow = wornKeys.has(pickedKey);
+  // Which day "wear" records: today, or the past day chosen on the history page
+  const logDay = wearDate || dayKey();
+  const loggedOn = (items) => items.length > 0 && items.every((i) => (days[logDay] || []).includes(String(i.id)));
+  const wornNow = loggedOn(pickedItems);
+  const wearLabel = wearDate ? `Log for ${dayLabel(wearDate)}` : 'Wear today';
+  const wornLabel = wearDate ? `Logged for ${dayLabel(wearDate)}` : 'Worn today';
 
   const handleSave = () => {
     if (alreadySaved || pickedItems.length === 0) return;
     setLooks(saveLook(pickedItems.map((i) => i.id)));
     setNotice('Look saved');
   };
-  // Tapping twice shouldn't count the same outfit twice
+  // Each piece counts once per day, so tapping twice never double-counts
   const handleWear = (items) => {
-    const key = lookKey(items.map((i) => i.id));
-    if (items.length === 0 || wornKeys.has(key)) return;
+    if (loggedOn(items)) return;
     onWear(items.map((i) => i.id));
-    setWornKeys((prev) => new Set(prev).add(key));
-    setNotice('Logged as worn today');
+    setNotice(wearDate ? `Saved to ${dayLabel(wearDate)}` : 'Logged as worn today');
   };
   const loadLook = (look) => {
     const next = { tops: [], bottoms: [], shoes: [], accessories: [], outerwear: [], ethnic: [] };
@@ -167,7 +160,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
   }
 
   return (
-    <div className={pickedItems.length > 0 ? 'pb-56 md:pb-40' : ''}>
+    <div className={pickedItems.length > 0 ? 'pb-72 md:pb-52' : ''}>
       <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm">
         {/* Search across everything */}
         <div className="relative mb-4">
@@ -248,6 +241,11 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
                   >
                     <div className="relative aspect-square rounded-xl overflow-hidden bg-gray-100">
                       <Thumb item={item} className="w-full h-full" />
+                      {item.lastWornDays !== undefined && item.lastWornDays <= 3 && (
+                        <span className="absolute left-1 bottom-1 px-1.5 py-0.5 rounded-md text-[9px] font-semibold bg-amber-100/95 text-amber-800">
+                          {item.lastWornDays === 0 ? 'Worn today' : item.lastWornDays === 1 ? 'Yesterday' : `${item.lastWornDays} days ago`}
+                        </span>
+                      )}
                       {picked && (
                         <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center shadow">
                           <Check className="w-3.5 h-3.5" />
@@ -274,23 +272,20 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
               const items = look.itemIds.map((id) => byId.get(String(id))).filter(Boolean);
               if (items.length === 0) return null;
               return (
-                <li key={look.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3">
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar mb-3">
-                    {items.map((item) => (
-                      <Thumb key={item.id} item={item} className="w-14 h-14 rounded-lg flex-shrink-0" />
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-gray-400">
-                      {new Date(look.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                      {' · '}
-                      {items.length} pieces
-                    </span>
+                <li key={look.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 flex gap-4">
+                  <OutfitFigure items={items} size="sm" />
+                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">{items.length} pieces</p>
+                      <p className="text-[11px] text-gray-400">
+                        Saved {new Date(look.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                      </p>
+                    </div>
                     <div className="flex items-center gap-1">
-                      {wornKeys.has(lookKey(items.map((i) => i.id))) ? (
+                      {loggedOn(items) ? (
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50">
                           <Check className="w-3.5 h-3.5" />
-                          Worn today
+                          {wornLabel}
                         </span>
                       ) : (
                         <button
@@ -298,7 +293,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
                           onClick={() => handleWear(items)}
                           className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
                         >
-                          Wear today
+                          {wearLabel}
                         </button>
                       )}
                       <button
@@ -333,58 +328,48 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear }) {
           pickedItems.length > 0 ? 'translate-y-0 opacity-100' : 'translate-y-[140%] opacity-0 pointer-events-none'
         }`}
       >
-        <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200 shadow-lift p-3 sm:p-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-bold text-gray-900">
-              Your outfit <span className="font-medium text-gray-400">· {pickedItems.length}</span>
-            </p>
-            <p className={`text-xs ${notice ? 'text-emerald-700 font-semibold' : missing ? 'text-amber-700' : 'text-emerald-700'}`}>
+        <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200 shadow-lift p-3 sm:p-4 flex gap-3 sm:gap-5">
+          {/* The outfit laid out like a person: top, bottom, shoes, with bags at the side */}
+          <OutfitFigure items={pickedItems} size="md" onRemove={removeId} showEmpty />
+
+          <div className="flex-1 min-w-0 flex flex-col">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm font-bold text-gray-900">
+                Your outfit <span className="font-medium text-gray-400">· {pickedItems.length}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setPicks(EMPTY)}
+                className="-mt-1 -mr-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-800 hover:bg-gray-100"
+              >
+                Clear
+              </button>
+            </div>
+            {wearDate && <p className="text-[11px] font-semibold text-brand-700">For {dayLabel(wearDate)}</p>}
+            <p className={`mt-0.5 text-xs ${notice ? 'text-emerald-700 font-semibold' : missing ? 'text-amber-700' : 'text-emerald-700'}`}>
               {notice || missing || 'Looks complete'}
             </p>
-          </div>
 
-          <ul className="flex gap-2.5 overflow-x-auto no-scrollbar pt-2 pr-2 pb-1 -mt-1">
-            {pickedItems.map((item) => (
-              <li key={item.id} className="relative flex-shrink-0">
-                <Thumb item={item} className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-gray-100" />
-                <button
-                  type="button"
-                  onClick={() => removeId(item)}
-                  aria-label={`Remove ${item.name}`}
-                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-gray-900 text-white flex items-center justify-center shadow ring-2 ring-white"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPicks(EMPTY)}
-              className="px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={alreadySaved}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-gray-800 border border-gray-200 hover:bg-gray-50 disabled:text-emerald-700 disabled:bg-emerald-50 disabled:border-emerald-100 disabled:hover:bg-emerald-50"
-            >
-              {alreadySaved ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
-              {alreadySaved ? 'Saved' : 'Save look'}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleWear(pickedItems)}
-              disabled={wornNow}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:bg-emerald-600 disabled:hover:bg-emerald-600"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {wornNow ? 'Worn today' : 'Wear today'}
-            </button>
+            <div className="mt-auto pt-3 flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={alreadySaved}
+                className="sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-gray-800 border border-gray-200 hover:bg-gray-50 disabled:text-emerald-700 disabled:bg-emerald-50 disabled:border-emerald-100 disabled:hover:bg-emerald-50"
+              >
+                {alreadySaved ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+                {alreadySaved ? 'Saved' : 'Save look'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleWear(pickedItems)}
+                disabled={wornNow}
+                className="sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:bg-emerald-600 disabled:hover:bg-emerald-600"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {wornNow ? wornLabel : wearLabel}
+              </button>
+            </div>
           </div>
         </div>
       </div>

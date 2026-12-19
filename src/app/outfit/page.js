@@ -1,27 +1,24 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
-import { getClothes, incrementWear, fetchClothesFromCloud } from '@/lib/store';
+import { getClothes, fetchClothesFromCloud } from '@/lib/store';
+import { logWear, syncWearLog, withLastWorn, isDayKey, dayKey, useWearLog } from '@/lib/wearLog';
 import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
 import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
 import OutfitBuilder from '@/components/OutfitBuilder';
+import { OutfitRows, outfitItems } from '@/components/OutfitFigure';
 import {
   Sparkles,
   Check,
-  Shirt,
-  Footprints,
-  Watch,
-  CloudSnow,
   Plus,
   ArrowRight,
   Layers,
   CheckCircle2,
   AlertCircle,
-  Scissors,
   Coffee,
   Briefcase,
   PartyPopper,
@@ -56,26 +53,31 @@ export default function OutfitPage() {
   const [tip, setTip] = useState('');
   const [mode, setMode] = useState('ideas'); // 'ideas' | 'build'
   const [buildStartId, setBuildStartId] = useState(null);
+  const [wearDate, setWearDate] = useState(null); // a past day to log for, from the history page
 
-  // /outfit?build=<itemId> or /outfit?mode=build opens the make-your-own builder
+  // /outfit?build=<itemId> or /outfit?mode=build opens the make-your-own builder;
+  // &date=YYYY-MM-DD logs the outfit for that day instead of today
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const startId = params.get('build');
     if (startId || params.get('mode') === 'build') {
       setMode('build');
       if (startId) setBuildStartId(startId);
+      const date = params.get('date');
+      if (isDayKey(date) && date < dayKey()) setWearDate(date);
     }
   }, []);
 
   const switchMode = (next) => {
     setMode(next);
+    setWearDate(null);
     const url = next === 'build' ? '/outfit?mode=build' : '/outfit';
     window.history.replaceState(null, '', url);
   };
 
   const handleWearItems = (ids) => {
-    ids.forEach((id) => incrementWear(id));
-    setClothes(getClothes());
+    const { clothes: updated } = logWear(ids, wearDate || dayKey());
+    setClothes(updated);
   };
 
   useEffect(() => {
@@ -87,12 +89,17 @@ export default function OutfitPage() {
   }, []);
 
   const aiActive = aiOn && signedIn;
+  const wearDays = useWearLog();
+  const clothesWithWear = useMemo(() => withLastWorn(clothes, wearDays), [clothes, wearDays]);
 
   // Determine default season based on month
   useEffect(() => {
     const loadedClothes = getClothes();
     setClothes(loadedClothes);
-    fetchClothesFromCloud().then(setClothes);
+    fetchClothesFromCloud().then((synced) => {
+      setClothes(synced);
+      syncWearLog();
+    });
 
     const month = new Date().getMonth(); // 0 = Jan, 11 = Dec
     if (month >= 3 && month <= 5) {
@@ -113,8 +120,9 @@ export default function OutfitPage() {
     setHasGenerated(true);
     setTip('');
 
-    const currentClothes = getClothes();
-    setClothes(currentClothes);
+    setClothes(getClothes());
+    // Tell both stylists what was worn lately, so they don't repeat yesterday's look
+    const currentClothes = withLastWorn(getClothes());
 
     let result = null;
     if (aiActive && currentClothes.length > 0) {
@@ -139,108 +147,14 @@ export default function OutfitPage() {
   };
 
   const handleWearOutfit = (outfitId, outfit) => {
-    const items = [
-      outfit.ethnic,
-      outfit.top,
-      outfit.bottom,
-      outfit.shoes,
-      outfit.outerwear,
-      ...(outfit.accessories || []),
-    ].filter(Boolean);
-
-    items.forEach((item) => {
-      incrementWear(item.id);
-    });
-
-    // Refresh clothes data in memory
-    setClothes(getClothes());
+    const { clothes: updated } = logWear(outfitItems(outfit).map((item) => item.id));
+    setClothes(updated);
 
     // Mark outfit as worn
     setWornOutfits((prev) => ({
       ...prev,
       [outfitId]: true,
     }));
-  };
-
-  const getCategoryIcon = (category) => {
-    switch (category) {
-      case 'tops':
-        return <Shirt className="w-4 h-4" />;
-      case 'bottoms':
-        return <Scissors className="w-4 h-4 rotate-90" />;
-      case 'shoes':
-        return <Footprints className="w-4 h-4" />;
-      case 'accessories':
-        return <Watch className="w-4 h-4" />;
-      case 'outerwear':
-        return <CloudSnow className="w-4 h-4" />;
-      case 'ethnic':
-        return <Sparkles className="w-4 h-4" />;
-      default:
-        return <Shirt className="w-4 h-4" />;
-    }
-  };
-
-  // Mini component to display a clothing piece in the outfit card
-  const OutfitItemPiece = ({ item, roleLabel }) => {
-    if (!item) {
-      return (
-        <div className="flex-1 min-w-0 bg-gray-50 border border-dashed border-gray-200 rounded-xl p-3 flex flex-col items-center justify-center text-center h-44">
-          <span className="text-xs text-gray-400 font-medium capitalize">
-            No {roleLabel}
-          </span>
-        </div>
-      );
-    }
-
-    return (
-      <div className="flex-1 min-w-0 bg-white border border-gray-100 rounded-xl p-2.5 shadow-xs flex flex-col group hover:border-brand-200 transition-all">
-        {/* Image / Swatch Container */}
-        <div className="w-full h-28 rounded-lg overflow-hidden relative bg-gray-50 flex items-center justify-center border border-gray-100">
-          {item.imageUrl ? (
-            <img
-              src={item.imageUrl}
-              alt={item.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-          ) : (
-            <div
-              className="w-full h-full flex flex-col items-center justify-center relative p-2"
-              style={{
-                backgroundColor: item.color || '#F3F4F6',
-              }}
-            >
-              <div className="w-8 h-8 rounded-full bg-white/80 backdrop-blur-xs flex items-center justify-center text-gray-700 shadow-xs">
-                {getCategoryIcon(item.category)}
-              </div>
-            </div>
-          )}
-
-          {/* Color pill in bottom-right */}
-          <div
-            className="absolute bottom-1.5 right-1.5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-xs"
-            style={{ backgroundColor: item.color || '#CBD5E1' }}
-            title={item.colorName || 'Color'}
-          />
-        </div>
-
-        {/* Text info */}
-        <div className="mt-2 text-left">
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-            {roleLabel}
-          </p>
-          <p
-            className="text-xs font-semibold text-gray-900 truncate mt-0.5"
-            title={item.name}
-          >
-            {item.name}
-          </p>
-          <p className="text-[11px] text-gray-500 truncate capitalize">
-            {item.subcategory || item.colorName || item.category}
-          </p>
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -286,7 +200,12 @@ export default function OutfitPage() {
         </div>
 
         {mode === 'build' && (
-          <OutfitBuilder clothes={clothes} initialItemId={buildStartId} onWear={handleWearItems} />
+          <OutfitBuilder
+            clothes={clothesWithWear}
+            initialItemId={buildStartId}
+            onWear={handleWearItems}
+            wearDate={wearDate}
+          />
         )}
 
         {mode === 'ideas' && (
@@ -553,68 +472,10 @@ export default function OutfitPage() {
                           </span>
                         </div>
 
-                        {/* Visual Pieces Layout */}
-                        {outfit.ethnic ? (
-                          /* Ethnic / Traditional Outfit Layout */
-                          <div className="grid grid-cols-2 gap-3 mb-4">
-                            <OutfitItemPiece
-                              item={outfit.ethnic}
-                              roleLabel="Ethnic Outfit"
-                            />
-                            <OutfitItemPiece
-                              item={outfit.shoes}
-                              roleLabel="Footwear"
-                            />
-                          </div>
-                        ) : (
-                          /* Standard Western Layout: Top, Bottom, Shoes */
-                          <div className="grid grid-cols-3 gap-3 mb-4">
-                            <OutfitItemPiece
-                              item={outfit.top}
-                              roleLabel="Top"
-                            />
-                            <OutfitItemPiece
-                              item={outfit.bottom}
-                              roleLabel="Bottom"
-                            />
-                            <OutfitItemPiece
-                              item={outfit.shoes}
-                              roleLabel="Shoes"
-                            />
-                          </div>
-                        )}
-
-                        {/* Outerwear & Accessories row if present */}
-                        {(outfit.outerwear ||
-                          (outfit.accessories && outfit.accessories.length > 0)) && (
-                          <div className="pt-3 pb-3 border-t border-gray-100 flex flex-wrap items-center gap-2 mb-3">
-                            <span className="text-[11px] font-semibold text-gray-400 mr-1">
-                              Accents:
-                            </span>
-
-                            {outfit.outerwear && (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-50 border border-gray-200 text-gray-700">
-                                <CloudSnow className="w-3.5 h-3.5 text-cyan-600" />
-                                <span className="truncate max-w-[120px]">
-                                  {outfit.outerwear.name}
-                                </span>
-                              </span>
-                            )}
-
-                            {outfit.accessories &&
-                              outfit.accessories.map((acc) => (
-                                <span
-                                  key={acc.id}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-50 border border-gray-200 text-gray-700"
-                                >
-                                  <Watch className="w-3.5 h-3.5 text-amber-600" />
-                                  <span className="truncate max-w-[120px]">
-                                    {acc.name}
-                                  </span>
-                                </span>
-                              ))}
-                          </div>
-                        )}
+                        {/* The look, head to toe */}
+                        <div className="mb-4">
+                          <OutfitRows items={outfitItems(outfit)} />
+                        </div>
 
                         {/* Reason / Stylist Note */}
                         <div className="bg-gray-50/80 rounded-xl p-3 border border-gray-100 mb-5">

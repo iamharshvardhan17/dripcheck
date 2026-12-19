@@ -33,6 +33,25 @@ TO authenticated
 USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
+-- ---- Wear history: which clothes were worn on which day ----
+CREATE TABLE IF NOT EXISTS public.wear_log (
+  user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  worn_on DATE NOT NULL,
+  cloth_id UUID NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT timezone('utc', now()) NOT NULL,
+  PRIMARY KEY (user_id, worn_on, cloth_id)
+);
+
+ALTER TABLE public.wear_log ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users manage own wear log" ON public.wear_log;
+CREATE POLICY "Users manage own wear log"
+ON public.wear_log
+FOR ALL
+TO authenticated
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
+
 -- ---- If you already have the OLD table (user_id was TEXT 'guest') ----
 -- 1) Old rows belong to nobody, so remove them:
 --      DELETE FROM public.clothes;

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { getClothes, getStats, fetchClothesFromCloud } from '@/lib/store';
+import { useWearLog, syncWearLog, dayKey, shiftDay } from '@/lib/wearLog';
+import OutfitFigure from '@/components/OutfitFigure';
 import { CATEGORIES } from '@/lib/constants';
 import {
   Shirt,
@@ -47,11 +49,19 @@ export default function DashboardPage() {
       fetchClothesFromCloud().then((c) => {
         setClothes(c);
         setStats(getStats());
+        syncWearLog();
       });
     sync();
     window.addEventListener('capsul_auth_changed', sync);
     return () => window.removeEventListener('capsul_auth_changed', sync);
   }, []);
+
+  const wearDays = useWearLog();
+  const today = mounted ? dayKey() : null; // the visitor's own day, known only in the browser
+  const wornOn = (day) => {
+    const byId = new Map(clothes.map((c) => [String(c.id), c]));
+    return (wearDays[day] || []).map((id) => byId.get(id)).filter(Boolean);
+  };
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -213,6 +223,47 @@ export default function DashboardPage() {
               </div>
               <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
             </a>
+          </div>
+        </section>
+
+        {/* What I wore: today and yesterday at a glance */}
+        <section aria-label="What I wore" className="mb-8">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">What I wore</h2>
+            <Link href="/history" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
+              See history
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            {!today && [0, 1].map((i) => <div key={i} className="h-36 rounded-2xl bg-white border border-gray-100 animate-pulse" />)}
+            {today && [
+              { label: 'Today', day: today },
+              { label: 'Yesterday', day: shiftDay(today, -1) },
+            ].map(({ label, day }) => {
+              const items = wornOn(day);
+              return (
+                <div key={label} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col">
+                  <p className="text-sm font-bold text-gray-900 mb-3">{label}</p>
+                  {items.length > 0 ? (
+                    <Link href="/history" aria-label={`See what you wore ${label.toLowerCase()}`}>
+                      <OutfitFigure items={items} size="sm" />
+                    </Link>
+                  ) : (
+                    <div className="flex-1 flex flex-col justify-between gap-3">
+                      <p className="text-xs text-gray-500">Nothing logged yet.</p>
+                      <Link
+                        href={day === today ? '/outfit?mode=build' : `/outfit?mode=build&date=${day}`}
+                        className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        {day === today ? 'Log today' : 'Log it'}
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
 

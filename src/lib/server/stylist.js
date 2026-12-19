@@ -108,6 +108,7 @@ How to build each outfit:
 - Respect the occasion and the weather first. Items tagged for the occasion and season are good candidates, but you may use any item that genuinely fits, and skip tagged items that don't.
 - Think about colour harmony, the formality level of every piece, and comfort for the weather.
 - Gently prefer favourites and pieces worn less often, so the user gets more out of their closet.
+- last_worn_days_ago tells you when a piece was last worn (missing means not recently). Avoid pieces worn in the last 3 days, especially the main pieces (top, bottom, ethnic outfit), unless nothing else fits the occasion.
 
 Return up to 6 outfits, best first. Fewer is fine: never pad with weak combinations. For each, write a reason of one or two plain sentences, speaking to the user as "you", on why it works for this occasion and weather. Give match as a whole number from 50 to 99 for how well it fits the request.
 tip: one short, practical sentence. If the closet can't make a good outfit for this request, say which item to add; otherwise give a styling or care tip for the day.`;
@@ -137,6 +138,9 @@ export function buildOutfitRequest({ clothes, occasion, season, note }) {
       seasons: (Array.isArray(item.seasons) ? item.seasons : []).map((s) => clip(s, 20)).slice(0, 4),
       worn: Number(item.timesWorn) || 0,
       favorite: Boolean(item.favorite),
+      ...(Number.isInteger(item.lastWornDays) && item.lastWornDays >= 0 && item.lastWornDays < 1000
+        ? { last_worn_days_ago: item.lastWornDays }
+        : {}),
     });
   }
 

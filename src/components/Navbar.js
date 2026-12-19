@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shirt, Menu, X, ArrowRight, User, LogOut, Sparkles, ChevronDown, LayoutDashboard } from 'lucide-react';
+import { Shirt, Menu, X, ArrowRight, User, LogOut, Sparkles, ChevronDown, LayoutDashboard, CalendarDays } from 'lucide-react';
 import { getCurrentUser, logoutUser, initAuthListener } from '@/lib/auth';
 import AuthModal from './AuthModal';
 
@@ -22,6 +22,7 @@ export default function Navbar() {
     { name: 'Dashboard', href: '/dashboard' },
     { name: 'My Wardrobe', href: '/wardrobe' },
     { name: 'Outfit Picker', href: '/outfit' },
+    { name: 'What I Wore', href: '/history' },
   ];
 
   // Sync auth state
@@ -183,6 +184,14 @@ export default function Navbar() {
                           <Sparkles className="w-4 h-4 text-brand-600" />
                           <span>Outfit Suggestions</span>
                         </Link>
+                        <Link
+                          href="/history"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium"
+                        >
+                          <CalendarDays className="w-4 h-4 text-brand-600" />
+                          <span>What I Wore</span>
+                        </Link>
                       </div>
 
                       <div className="border-t border-gray-100 pt-1">
@@ -322,11 +331,12 @@ export default function Navbar() {
           className="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-gray-200/80"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="grid grid-cols-3 h-16">
+          <div className="grid grid-cols-4 h-16">
             {[
               { name: 'Home', href: '/dashboard', Icon: LayoutDashboard },
               { name: 'Wardrobe', href: '/wardrobe', Icon: Shirt },
               { name: 'Outfits', href: '/outfit', Icon: Sparkles },
+              { name: 'History', href: '/history', Icon: CalendarDays },
             ].map(({ name, href, Icon }) => {
               const active = pathname === href;
               return (

@@ -159,6 +159,19 @@ function createOutfitReason(colorScore, isEthnicOutfit, occasion, favoriteCount,
  * @param {string} season
  * @returns {Array} List of outfit objects (up to 6)
  */
+// Pieces worn in the last few days push a look down, so suggestions don't repeat yesterday.
+// lastWornDays comes from the wear history (see withLastWorn in wearLog.js).
+// Repeating the main pieces is what people notice; shoes and bags get reused more freely.
+const MAIN_PIECES = new Set(['tops', 'bottoms', 'ethnic']);
+function recentWearPenalty(items) {
+  return items.reduce((sum, item) => {
+    const d = item.lastWornDays;
+    if (typeof d !== 'number' || d > 3) return sum;
+    if (MAIN_PIECES.has(item.category)) return sum + (d <= 1 ? 22 : 10);
+    return sum + (d <= 1 ? 5 : 2);
+  }, 0);
+}
+
 export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all') {
   if (!Array.isArray(clothes) || clothes.length === 0) {
     return [];
@@ -268,6 +281,7 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
 
         const avgWear = allItems.reduce((acc, curr) => acc + (curr.timesWorn || 0), 0) / allItems.length;
         score += Math.max(0, 10 - avgWear);
+        score = Math.max(30, score - recentWearPenalty(allItems));
 
         rawOutfits.push({
           id: uuidv4(),
@@ -328,6 +342,7 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
 
           const avgWear = allItems.reduce((acc, curr) => acc + (curr.timesWorn || 0), 0) / allItems.length;
           score += Math.max(0, 10 - avgWear);
+          score = Math.max(30, score - recentWearPenalty(allItems));
 
           if (!isWeddingOrEthnic) {
             score += 10;

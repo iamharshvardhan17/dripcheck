@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { lastWornText } from '@/lib/wearLog';
 import {
   Heart,
   Pencil,
@@ -132,17 +133,31 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
 
         {/* Actions Bottom Row */}
         <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-gray-500 text-xs">
-          {/* Times Worn Badge (Clickable to log wear) */}
-          <button
-            type="button"
-            onClick={() => onWear && onWear(cloth.id)}
-            title="Click to wear today (+1 count)"
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-brand-50 hover:text-brand-700 text-gray-600 transition-colors"
-          >
-            <Shirt className="w-3.5 h-3.5 text-brand-600" />
-            <span className="font-semibold text-gray-800">{cloth.timesWorn || 0}</span>
-            <span className="hidden sm:inline text-gray-400">worn</span>
-          </button>
+          {/* Wear count + last worn; tap to log it as worn today (once per day) */}
+          {cloth.lastWornDays === 0 ? (
+            <span
+              title="Worn today"
+              className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span className="font-semibold">{cloth.timesWorn || 0}</span>
+              <span className="text-[11px]">Today</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onWear && onWear(cloth.id)}
+              title={`${lastWornText(cloth.lastWornDays)}. Tap to log as worn today`}
+              aria-label={`Wearing ${cloth.name} today. ${lastWornText(cloth.lastWornDays)}`}
+              className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-brand-50 hover:text-brand-700 text-gray-600 transition-colors min-w-0"
+            >
+              <Shirt className="w-3.5 h-3.5 text-brand-600 flex-shrink-0" />
+              <span className="font-semibold text-gray-800">{cloth.timesWorn || 0}</span>
+              <span className="text-[11px] text-gray-400 truncate">
+                {cloth.lastWornDays === undefined ? 'worn' : cloth.lastWornDays === 1 ? 'Yesterday' : `${cloth.lastWornDays}d ago`}
+              </span>
+            </button>
+          )}
 
           {/* Make outfit, Edit & Delete Buttons */}
           <div className="flex items-center gap-1">

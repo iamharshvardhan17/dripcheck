@@ -11,8 +11,8 @@ import {
   updateCloth,
   deleteCloth,
   toggleFavorite,
-  incrementWear,
 } from '@/lib/store';
+import { logWear, syncWearLog, withLastWorn, useWearLog } from '@/lib/wearLog';
 import { CATEGORIES } from '@/lib/constants';
 import { requireAuth } from '@/lib/auth';
 import {
@@ -30,6 +30,7 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
   { value: 'oldest', label: 'Oldest First' },
   { value: 'most_worn', label: 'Most Worn' },
+  { value: 'not_lately', label: 'Not Worn Lately' },
   { value: 'favorites', label: 'Favorites First' },
 ];
 
@@ -60,7 +61,11 @@ export default function WardrobePage() {
     const loaded = getClothes();
     setClothes(loaded);
     setIsLoaded(true);
-    const sync = () => fetchClothesFromCloud().then(setClothes);
+    const sync = () =>
+      fetchClothesFromCloud().then((synced) => {
+        setClothes(synced);
+        syncWearLog();
+      });
     sync();
     window.addEventListener('capsul_auth_changed', sync);
     return () => window.removeEventListener('capsul_auth_changed', sync);
@@ -100,13 +105,15 @@ export default function WardrobePage() {
   };
 
   const handleWearCloth = (id) => {
-    const updated = incrementWear(id);
+    const { clothes: updated } = logWear([id]);
     setClothes(updated);
   };
 
+  const wearDays = useWearLog();
+
   // Filter & Sort calculation
   const filteredAndSortedClothes = useMemo(() => {
-    let result = [...clothes];
+    let result = withLastWorn(clothes, wearDays);
 
     if (favoritesOnly) {
       result = result.filter((item) => item.favorite);
@@ -145,6 +152,13 @@ export default function WardrobePage() {
       if (sortBy === 'most_worn') {
         return (b.timesWorn || 0) - (a.timesWorn || 0);
       }
+      if (sortBy === 'not_lately') {
+        // Never worn first, then the longest since last worn
+        const da = a.lastWornDays ?? Infinity;
+        const db = b.lastWornDays ?? Infinity;
+        if (da !== db) return db - da;
+        return (a.timesWorn || 0) - (b.timesWorn || 0);
+      }
       if (sortBy === 'favorites') {
         if (a.favorite === b.favorite) {
           return new Date(b.dateAdded || 0).getTime() - new Date(a.dateAdded || 0).getTime();
@@ -155,7 +169,7 @@ export default function WardrobePage() {
     });
 
     return result;
-  }, [clothes, selectedCategory, searchQuery, sortBy, favoritesOnly]);
+  }, [clothes, wearDays, selectedCategory, searchQuery, sortBy, favoritesOnly]);
 
   // Category filters list with "All" option
   const categoryFilters = [
