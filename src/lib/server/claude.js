@@ -2,7 +2,9 @@
 // so ANTHROPIC_API_KEY stays on the server.
 import Anthropic from '@anthropic-ai/sdk';
 
-export const AI_MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-5';
+// Haiku 5.5 is the cheapest Claude model and plenty for tagging photos and matching outfits.
+// Set ANTHROPIC_MODEL (e.g. claude-sonnet-5-5) in Vercel to use a stronger one.
+export const AI_MODEL = (process.env.ANTHROPIC_MODEL || '').trim() || 'claude-haiku-5-5';
 
 // Models that accept server-side fallbacks when a request is declined.
 const FALLBACK_MODELS = new Set([
