@@ -113,12 +113,12 @@ export default function LandingPage() {
       yearlyMonthlyEquivalent: 8.99, // 10% off
       yearlyTotal: 107.89, // 10% off ($9.99 * 12 * 0.90)
       discount: '10% OFF',
-      description: 'Full stylist experience with unlimited items and advanced recommendations. AI styling is coming soon.',
+      description: 'Full AI stylist experience with unlimited items and advanced recommendations.',
       highlight: true,
       features: [
         'Unlimited wardrobe items',
         'Occasion & color matching',
-        'AI photo tagging & AI stylist (coming soon)',
+        'AI photo tagging & AI stylist',
         'Weather-based suggestions (coming soon)',
         'Deep closet analytics & wear frequency',
         'High-resolution cloud image backups',

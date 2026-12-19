@@ -10,6 +10,8 @@ import {
   Trash2,
   Check,
   AlertCircle,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
 import {
   CATEGORIES,
@@ -19,6 +21,7 @@ import {
   COLORS,
 } from '@/lib/constants';
 import { requireAuth } from '@/lib/auth';
+import { aiTagPhoto, aiEnabled } from '@/lib/aiClient';
 
 export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [name, setName] = useState('');
@@ -33,7 +36,16 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [errors, setErrors] = useState({});
   const [imageError, setImageError] = useState('');
 
+  const [aiStatus, setAiStatus] = useState('idle'); // idle | working | done | not_clothing | failed
+  const [aiOn, setAiOn] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) aiEnabled().then(setAiOn);
+  }, [isOpen]);
+
   const fileInputRef = useRef(null);
+  const touchedRef = useRef({}); // fields the user changed by hand; AI never overwrites these
+  const tagRunRef = useRef(0); // ignores AI answers for a photo that was replaced or removed
 
   // Sync state when modal opens or editItem changes
   useEffect(() => {
@@ -69,10 +81,45 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
     }
     setErrors({});
     setImageError('');
+    setAiStatus('idle');
+    touchedRef.current = {};
+    tagRunRef.current += 1;
   }, [editItem, isOpen]);
+
+  // Reads a new photo with AI and fills in the fields the user hasn't touched
+  const runAutoTag = async (dataUrl) => {
+    const run = ++tagRunRef.current;
+    setAiStatus('working');
+    const res = await aiTagPhoto(dataUrl);
+    if (run !== tagRunRef.current) return;
+    if (!res.ok) {
+      setAiStatus(res.status === 503 ? 'idle' : 'failed'); // 503: AI not set up, stay quiet
+      return;
+    }
+    const tags = res.data;
+    if (!tags.isClothing) {
+      setAiStatus('not_clothing');
+      return;
+    }
+    const touched = touchedRef.current;
+    if (!touched.name && tags.name) setName(tags.name);
+    if (!touched.category) {
+      setCategory(tags.category);
+      setSubcategory(tags.subcategory);
+    }
+    if (!touched.color) {
+      setColor(tags.color);
+      setColorName(tags.colorName);
+    }
+    if (!touched.occasions) setSelectedOccasions(tags.occasions);
+    if (!touched.seasons) setSelectedSeasons(tags.seasons);
+    setErrors({});
+    setAiStatus('done');
+  };
 
   // Adjust subcategory when category changes
   const handleCategoryChange = (newCategory) => {
+    touchedRef.current.category = true;
     setCategory(newCategory);
     const available = SUBCATEGORIES[newCategory] || [];
     setSubcategory((available[0] || '').toLowerCase());
@@ -83,6 +130,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
   // Toggle multi-select chips
   const toggleOccasion = (value) => {
+    touchedRef.current.occasions = true;
     setSelectedOccasions((prev) => {
       const exists = prev.includes(value);
       if (exists) {
@@ -97,6 +145,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   };
 
   const toggleSeason = (value) => {
+    touchedRef.current.seasons = true;
     setSelectedSeasons((prev) => {
       const exists = prev.includes(value);
       if (exists) {
@@ -112,6 +161,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
   // Color selection
   const handleSelectColor = (selectedHex, selectedLabel) => {
+    touchedRef.current.color = true;
     setColor(selectedHex);
     setColorName(selectedLabel);
     if (errors.color) {
@@ -162,13 +212,10 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
         // Check size (base64 length in bytes is roughly length * 0.75)
         const approxSizeKb = Math.round((dataUrl.length * 3) / 4 / 1024);
-        if (approxSizeKb > 500) {
-          // Extra compression if needed
-          const fallbackDataUrl = canvas.toDataURL('image/jpeg', 0.6);
-          setImageUrl(fallbackDataUrl);
-        } else {
-          setImageUrl(dataUrl);
-        }
+        // Extra compression if needed
+        const finalUrl = approxSizeKb > 500 ? canvas.toDataURL('image/jpeg', 0.6) : dataUrl;
+        setImageUrl(finalUrl);
+        if (!editItem && aiOn) runAutoTag(finalUrl);
       };
       img.src = readerEvent.target.result;
     };
@@ -176,6 +223,8 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   };
 
   const handleRemoveImage = () => {
+    tagRunRef.current += 1;
+    setAiStatus('idle');
     setImageUrl('');
     setImageError('');
     if (fileInputRef.current) {
@@ -263,6 +312,92 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
+          {/* Image Upload / Preview */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Item Photo
+              {!editItem && aiOn && (
+                <span className="ml-1.5 normal-case tracking-normal font-normal text-gray-400">
+                  Add it first and AI fills in the rest
+                </span>
+              )}
+            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+
+            {imageUrl ? (
+              <div className="relative w-full h-44 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
+                <img
+                  src={imageUrl}
+                  alt="Cloth preview"
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={handleRemoveImage}
+                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 text-rose-600 hover:bg-white shadow-md transition-all hover:scale-105"
+                  title="Remove image"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (requireAuth('signup')) fileInputRef.current?.click();
+                }}
+                className="w-full h-32 border-2 border-dashed border-gray-200 rounded-xl hover:border-brand-400 bg-gray-50/50 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-brand-600 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-full bg-white shadow-xs flex items-center justify-center text-brand-600">
+                  <Camera className="w-4 h-4" />
+                </div>
+                <div className="text-center">
+                  <span className="text-xs font-semibold text-brand-600 hover:underline">
+                    Click to upload
+                  </span>
+                  <span className="text-xs text-gray-500"> or take a photo</span>
+                  <p className="text-[11px] text-gray-400 mt-0.5">JPG, PNG, or WebP</p>
+                </div>
+              </button>
+            )}
+
+            {imageError && (
+              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5" />
+                {imageError}
+              </p>
+            )}
+
+            {aiStatus !== 'idle' && (
+              <p
+                role="status"
+                className={`mt-2 text-xs flex items-start gap-1.5 ${
+                  aiStatus === 'done' ? 'text-emerald-700' : aiStatus === 'working' ? 'text-gray-600' : 'text-amber-700'
+                }`}
+              >
+                {aiStatus === 'working' ? (
+                  <Loader2 className="w-3.5 h-3.5 mt-px flex-shrink-0 animate-spin" />
+                ) : aiStatus === 'done' ? (
+                  <Sparkles className="w-3.5 h-3.5 mt-px flex-shrink-0" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 mt-px flex-shrink-0" />
+                )}
+                <span>
+                  {aiStatus === 'working' && 'Reading your photo with AI to fill in the details...'}
+                  {aiStatus === 'done' && 'Details filled in from your photo. Check them and change anything that looks off.'}
+                  {aiStatus === 'not_clothing' && "This doesn't look like clothing, so please fill in the details yourself."}
+                  {aiStatus === 'failed' && "Couldn't read the photo right now. Please fill in the details yourself."}
+                </span>
+              </p>
+            )}
+          </div>
+
           {/* Item Name */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
@@ -272,6 +407,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               type="text"
               value={name}
               onChange={(e) => {
+                touchedRef.current.name = true;
                 setName(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
               }}
@@ -313,7 +449,10 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               </label>
               <select
                 value={subcategory}
-                onChange={(e) => setSubcategory(e.target.value)}
+                onChange={(e) => {
+                  touchedRef.current.category = true;
+                  setSubcategory(e.target.value);
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 capitalize bg-white"
               >
                 {currentSubcategories.map((sub) => (
@@ -437,64 +576,6 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {errors.seasons}
-              </p>
-            )}
-          </div>
-
-          {/* Image Upload / Preview */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Item Photo (Optional, max 500KB)
-            </label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="hidden"
-            />
-
-            {imageUrl ? (
-              <div className="relative w-full h-44 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
-                <img
-                  src={imageUrl}
-                  alt="Cloth preview"
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={handleRemoveImage}
-                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 text-rose-600 hover:bg-white shadow-md transition-all hover:scale-105"
-                  title="Remove image"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (requireAuth('signup')) fileInputRef.current?.click();
-                }}
-                className="w-full h-32 border-2 border-dashed border-gray-200 rounded-xl hover:border-brand-400 bg-gray-50/50 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-brand-600 transition-colors"
-              >
-                <div className="w-9 h-9 rounded-full bg-white shadow-xs flex items-center justify-center text-brand-600">
-                  <Camera className="w-4 h-4" />
-                </div>
-                <div className="text-center">
-                  <span className="text-xs font-semibold text-brand-600 hover:underline">
-                    Click to upload
-                  </span>
-                  <span className="text-xs text-gray-500"> or take a photo</span>
-                  <p className="text-[11px] text-gray-400 mt-0.5">JPG, PNG, or WebP</p>
-                </div>
-              </button>
-            )}
-
-            {imageError && (
-              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                {imageError}
               </p>
             )}
           </div>

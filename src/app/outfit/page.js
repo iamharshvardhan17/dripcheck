@@ -6,6 +6,8 @@ import Navbar from '@/components/Navbar';
 import { getClothes, incrementWear, fetchClothesFromCloud } from '@/lib/store';
 import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
+import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
+import { getCurrentUser, openAuthModal } from '@/lib/auth';
 import {
   Sparkles,
   Check,
@@ -46,6 +48,21 @@ export default function OutfitPage() {
   const [outfits, setOutfits] = useState([]);
   const [hasGenerated, setHasGenerated] = useState(false);
   const [wornOutfits, setWornOutfits] = useState({});
+  const [aiOn, setAiOn] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [note, setNote] = useState('');
+  const [source, setSource] = useState('rules'); // 'ai' | 'rules'
+  const [tip, setTip] = useState('');
+
+  useEffect(() => {
+    aiEnabled().then(setAiOn);
+    const syncUser = () => setSignedIn(Boolean(getCurrentUser()?.id));
+    syncUser();
+    window.addEventListener('capsul_auth_changed', syncUser);
+    return () => window.removeEventListener('capsul_auth_changed', syncUser);
+  }, []);
+
+  const aiActive = aiOn && signedIn;
 
   // Determine default season based on month
   useEffect(() => {
@@ -63,32 +80,38 @@ export default function OutfitPage() {
     }
   }, []);
 
-  const handleGenerate = () => {
+  // seasonArg lets "Try All Seasons" run before the season state has updated
+  const handleGenerate = async (seasonArg) => {
     if (!selectedOccasion) return;
+    const season = typeof seasonArg === 'string' ? seasonArg : selectedSeason;
 
     setIsGenerating(true);
     setHasGenerated(true);
+    setTip('');
 
-    // 500ms UX delay for smooth stylistic feel
+    const currentClothes = getClothes();
+    setClothes(currentClothes);
+
+    let result = null;
+    if (aiActive && currentClothes.length > 0) {
+      const res = await aiSuggestOutfits(currentClothes, { occasion: selectedOccasion, season, note });
+      if (res.ok) result = { outfits: res.outfits, source: 'ai', tip: res.tip };
+    }
+    if (!result) {
+      // Quick rule-based matcher: visitors, AI switched off, or AI failed
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      result = { outfits: suggestOutfits(currentClothes, selectedOccasion, season), source: 'rules', tip: '' };
+    }
+
+    setOutfits(result.outfits);
+    setSource(result.source);
+    setTip(result.tip);
+    setIsGenerating(false);
+
+    // Smooth scroll to results
     setTimeout(() => {
-      const currentClothes = getClothes();
-      setClothes(currentClothes);
-      const suggestions = suggestOutfits(
-        currentClothes,
-        selectedOccasion,
-        selectedSeason
-      );
-      setOutfits(suggestions);
-      setIsGenerating(false);
-
-      // Smooth scroll to results
-      setTimeout(() => {
-        const resultsEl = document.getElementById('results-section');
-        if (resultsEl) {
-          resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 50);
-    }, 500);
+      document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   };
 
   const handleWearOutfit = (outfitId, outfit) => {
@@ -205,10 +228,7 @@ export default function OutfitPage() {
         <div className="text-center max-w-2xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 mb-3">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Smart Stylist</span>
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white text-[10px] font-bold uppercase tracking-wide text-gray-500 border border-gray-200">
-              AI coming soon
-            </span>
+            <span>{aiOn ? 'AI Stylist' : 'Smart Stylist'}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">
             What should I wear?
@@ -287,6 +307,28 @@ export default function OutfitPage() {
             </div>
           </div>
 
+          {/* Optional details for the AI stylist */}
+          {aiActive && (
+            <div className="mb-8">
+              <label
+                htmlFor="stylist-note"
+                className="block text-sm font-bold text-gray-900 uppercase tracking-wider mb-3"
+              >
+                3. Anything else?{' '}
+                <span className="normal-case tracking-normal font-normal text-gray-400">Optional</span>
+              </label>
+              <input
+                id="stylist-note"
+                type="text"
+                value={note}
+                maxLength={200}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. Rooftop party, cold evening, want to look relaxed"
+                className="w-full h-12 px-4 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+          )}
+
           {/* Generate Button */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100">
             <p className="text-xs text-gray-400 text-center sm:text-left">
@@ -323,10 +365,12 @@ export default function OutfitPage() {
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-gray-900 animate-pulse">
-              Curating your best look...
+              {aiActive ? 'Your AI stylist is putting looks together...' : 'Curating your best look...'}
             </h3>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              Analyzing color harmony, seasonality, and occasion rules from your wardrobe.
+              {aiActive
+                ? 'Checking the occasion, the weather and what goes with what. This can take a few seconds.'
+                : 'Analyzing color harmony, seasonality, and occasion rules from your wardrobe.'}
             </p>
 
             {/* Shimmer skeleton cards */}
@@ -374,10 +418,32 @@ export default function OutfitPage() {
 
               {outfits.length > 0 && (
                 <span className="text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-100">
-                  {outfits.length} options found
+                  {source === 'ai' ? 'Picked by AI' : `${outfits.length} options found`}
                 </span>
               )}
             </div>
+
+            {tip && (
+              <div className="flex items-start gap-2.5 p-4 rounded-2xl bg-white border border-gray-100 shadow-sm">
+                <Sparkles className="w-4 h-4 mt-0.5 flex-shrink-0 text-brand-600" />
+                <p className="text-sm text-gray-700">{tip}</p>
+              </div>
+            )}
+
+            {aiOn && !signedIn && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-brand-50 border border-brand-100">
+                <p className="text-sm text-gray-700">
+                  These are quick matches from the sample closet. Sign up and the AI stylist will pick from your own clothes.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('signup')}
+                  className="flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
+                >
+                  Sign up free
+                </button>
+              </div>
+            )}
 
             {/* Empty State */}
             {outfits.length === 0 ? (
@@ -396,7 +462,7 @@ export default function OutfitPage() {
                     type="button"
                     onClick={() => {
                       setSelectedSeason('all');
-                      handleGenerate();
+                      handleGenerate('all');
                     }}
                     className="w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 transition-colors"
                   >
