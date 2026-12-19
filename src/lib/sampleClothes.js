@@ -2,39 +2,58 @@
  * A small example wardrobe shown to visitors who are not signed in,
  * so they can see what the app does before creating an account.
  * Ids are not UUIDs, so these items are never uploaded to the cloud.
+ * Photos are served by Unsplash (free to use under the Unsplash License).
  */
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
+const photo = (id) => `https://images.unsplash.com/photo-${id}?w=600&q=70&auto=format&fit=crop`;
 
-const item = (id, name, category, subcategory, colorName, color, occasions, seasons, extra = {}) => ({
-  id: `sample-${id}`,
+const item = (n, name, category, subcategory, colorName, color, occasions, seasons, img, extra = {}) => ({
+  id: `sample-${n}`,
   name,
   category,
-  subcategory,
+  subcategory: subcategory.toLowerCase(), // matches the form's option values
   color,
   colorName,
   occasions,
   seasons,
-  imageUrl: '',
+  imageUrl: photo(img),
   favorite: false,
   timesWorn: 0,
-  dateAdded: daysAgo(id),
+  dateAdded: daysAgo(n),
   isSample: true,
   ...extra,
 });
 
 export const SAMPLE_CLOTHES = [
-  item(1, 'White Linen Shirt', 'tops', 'Shirt', 'White', '#FFFFFF', ['casual', 'formal', 'date'], ['summer', 'all'], { favorite: true, timesWorn: 14 }),
-  item(2, 'Pink Floral Blouse', 'tops', 'Blouse', 'Pink', '#EC4899', ['casual', 'date', 'party'], ['summer'], { favorite: true, timesWorn: 9 }),
-  item(3, 'Black Crop Top', 'tops', 'Tank Top', 'Black', '#000000', ['party', 'casual'], ['summer', 'all'], { timesWorn: 6 }),
-  item(4, 'Cream Knit Sweater', 'tops', 'Sweater', 'Cream', '#FFFDD0', ['casual', 'date'], ['winter'], { timesWorn: 4 }),
-  item(5, 'Blue Mom Jeans', 'bottoms', 'Jeans', 'Blue', '#3B82F6', ['casual', 'date'], ['all'], { favorite: true, timesWorn: 18 }),
-  item(6, 'Beige Wide Trousers', 'bottoms', 'Trousers', 'Beige', '#F5F5DC', ['formal', 'interview', 'casual'], ['all'], { timesWorn: 7 }),
-  item(7, 'Black Midi Skirt', 'bottoms', 'Skirt', 'Black', '#000000', ['party', 'date', 'formal'], ['all'], { timesWorn: 5 }),
-  item(8, 'White Sneakers', 'shoes', 'Sneakers', 'White', '#FFFFFF', ['casual', 'gym'], ['all'], { favorite: true, timesWorn: 22 }),
-  item(9, 'Nude Block Heels', 'shoes', 'Heels', 'Beige', '#F5F5DC', ['party', 'date', 'formal', 'interview'], ['all'], { timesWorn: 3 }),
-  item(10, 'Brown Leather Tote', 'accessories', 'Bag', 'Brown', '#92400E', ['casual', 'formal', 'interview'], ['all'], { timesWorn: 12 }),
-  item(11, 'Gold Hoop Earrings', 'accessories', 'Jewelry', 'Yellow', '#EAB308', ['party', 'date', 'casual'], ['all'], { timesWorn: 10 }),
-  item(12, 'Navy Blazer', 'outerwear', 'Blazer', 'Navy', '#1E3A5F', ['formal', 'interview'], ['winter', 'monsoon'], { timesWorn: 2 }),
-  item(13, 'Maroon Silk Saree', 'ethnic', 'Saree', 'Maroon', '#800000', ['wedding', 'party'], ['all'], { timesWorn: 1 }),
-  item(14, 'Teal Cotton Kurta', 'ethnic', 'Kurta', 'Teal', '#14B8A6', ['casual', 'wedding', 'formal'], ['summer', 'monsoon'], { timesWorn: 5 }),
+  // Tops
+  item(1, 'Denim Button Shirt', 'tops', 'Shirt', 'Blue', '#3B82F6', ['casual', 'date'], ['all'], '1596755094514-f87e34085b2c', { favorite: true, timesWorn: 12 }),
+  item(2, 'Cream Crochet Top', 'tops', 'Sweater', 'Cream', '#FFFDD0', ['casual', 'date', 'party'], ['summer'], '1434389677669-e08b4cac3105', { favorite: true, timesWorn: 7 }),
+  item(3, 'Classic White Tee', 'tops', 'T-Shirt', 'White', '#FFFFFF', ['casual', 'gym'], ['all'], '1521572163474-6864f9cf17ab', { timesWorn: 19 }),
+  item(4, 'Sky Blue Tee', 'tops', 'T-Shirt', 'Sky Blue', '#87CEEB', ['casual'], ['summer'], '1564584217132-2271feaeb3c5', { timesWorn: 8 }),
+  item(5, 'White Sweatshirt', 'tops', 'Sweater', 'White', '#FFFFFF', ['casual'], ['winter', 'monsoon'], '1611312449408-fcece27cdbb7', { timesWorn: 5 }),
+
+  // Bottoms
+  item(6, 'Ripped Blue Jeans', 'bottoms', 'Jeans', 'Blue', '#3B82F6', ['casual', 'date', 'party'], ['all'], '1541099649105-f69ad21f3246', { favorite: true, timesWorn: 21 }),
+  item(7, 'Blush Pink Joggers', 'bottoms', 'Trousers', 'Pink', '#EC4899', ['casual', 'gym'], ['all'], '1594633312681-425c7b97ccd1', { timesWorn: 9 }),
+  item(8, 'Black Flared Skirt', 'bottoms', 'Skirt', 'Black', '#000000', ['party', 'date', 'formal', 'interview'], ['all'], '1583496661160-fb5886a0aaaa', { timesWorn: 6 }),
+
+  // Shoes
+  item(9, 'White Sneakers', 'shoes', 'Sneakers', 'White', '#FFFFFF', ['casual', 'gym', 'date'], ['all'], '1608231387042-66d1773070a5', { favorite: true, timesWorn: 24 }),
+  item(10, 'Printed Stiletto Heels', 'shoes', 'Heels', 'Blue', '#3B82F6', ['party', 'date', 'formal'], ['all'], '1543163521-1bf539c55dd2', { timesWorn: 3 }),
+  item(11, 'Beige Strap Sandals', 'shoes', 'Sandals', 'Beige', '#F5F5DC', ['casual'], ['summer', 'monsoon'], '1614252235316-8c857d38b5f4', { timesWorn: 11 }),
+
+  // Accessories
+  item(12, 'Red Top-Handle Bag', 'accessories', 'Bag', 'Red', '#EF4444', ['party', 'date', 'formal'], ['all'], '1584917865442-de89df76afd3', { timesWorn: 4 }),
+  item(13, 'Teal Satchel', 'accessories', 'Bag', 'Teal', '#14B8A6', ['casual', 'formal', 'interview'], ['all'], '1620799140408-edc6dcb6d633', { timesWorn: 10 }),
+  item(14, 'Crystal Drop Earrings', 'accessories', 'Jewelry', 'Grey', '#6B7280', ['party', 'wedding', 'date'], ['all'], '1535632066927-ab7c9ab60908', { timesWorn: 2 }),
+
+  // Outerwear
+  item(15, 'Denim Jacket', 'outerwear', 'Jacket', 'Blue', '#1E3A5F', ['casual', 'date'], ['winter', 'monsoon'], '1591369822096-ffd140ec948f', { timesWorn: 8 }),
+  item(16, 'Rust Bomber Jacket', 'outerwear', 'Jacket', 'Orange', '#F97316', ['casual', 'party'], ['winter'], '1591047139829-d91aecb6caea', { timesWorn: 3 }),
+  item(17, 'Blue Check Blazer', 'outerwear', 'Blazer', 'Navy', '#1E3A5F', ['formal', 'interview'], ['winter', 'all'], '1594938298603-c8148c4dae35', { timesWorn: 2 }),
+
+  // Ethnic / Traditional
+  item(18, 'Purple Silk Saree', 'ethnic', 'Saree', 'Purple', '#A855F7', ['wedding', 'party'], ['all'], '1610030469983-98e550d6193c', { favorite: true, timesWorn: 2 }),
+  item(19, 'Ivory Anarkali Suit', 'ethnic', 'Salwar Suit', 'Cream', '#FFFDD0', ['wedding', 'party', 'formal'], ['all'], '1583391733956-3750e0ff4e8b', { timesWorn: 1 }),
+  item(20, 'Green Printed Kurta', 'ethnic', 'Kurta', 'Green', '#22C55E', ['casual', 'wedding', 'formal'], ['summer', 'monsoon'], '1597983073493-88cd35cf93b0', { timesWorn: 6 }),
 ];

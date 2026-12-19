@@ -14,6 +14,7 @@ import {
   incrementWear,
 } from '@/lib/store';
 import { CATEGORIES } from '@/lib/constants';
+import { requireAuth } from '@/lib/auth';
 import {
   Plus,
   Search,
@@ -66,6 +67,7 @@ export default function WardrobePage() {
   };
 
   const handleOpenAdd = () => {
+    if (!requireAuth('signup')) return; // adding your own clothes needs an account
     setEditingItem(null);
     setIsModalOpen(true);
   };

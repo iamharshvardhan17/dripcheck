@@ -19,7 +19,24 @@ import {
   CheckCircle2,
   AlertCircle,
   Scissors,
+  Coffee,
+  Briefcase,
+  PartyPopper,
+  Heart,
+  Dumbbell,
+  Gem,
+  Target,
 } from 'lucide-react';
+
+const OCCASION_ICONS = {
+  casual: Coffee,
+  formal: Briefcase,
+  party: PartyPopper,
+  date: Heart,
+  gym: Dumbbell,
+  wedding: Gem,
+  interview: Target,
+};
 
 export default function OutfitPage() {
   const [clothes, setClothes] = useState([]);
@@ -228,9 +245,10 @@ export default function OutfitPage() {
                         : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-gray-700'
                     }`}
                   >
-                    <span className="text-2xl mb-1.5 transform transition-transform group-hover:scale-110">
-                      {occ.emoji}
-                    </span>
+                    {(() => {
+                      const Icon = OCCASION_ICONS[occ.value] || Sparkles;
+                      return <Icon className="w-6 h-6 mb-1.5" strokeWidth={1.8} />;
+                    })()}
                     <span className="text-xs font-semibold leading-snug">
                       {occ.label}
                     </span>
@@ -259,7 +277,6 @@ export default function OutfitPage() {
                         : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
                     }`}
                   >
-                    <span>{season.emoji}</span>
                     <span>{season.label}</span>
                   </button>
                 );
@@ -291,7 +308,7 @@ export default function OutfitPage() {
               }`}
             >
               <Sparkles className="w-4 h-4" />
-              <span>{isGenerating ? 'Styling Your Look...' : 'Find My Outfit ✨'}</span>
+              <span>{isGenerating ? 'Styling Your Look...' : 'Find My Outfit'}</span>
             </button>
           </div>
         </div>
@@ -480,7 +497,7 @@ export default function OutfitPage() {
                         {/* Reason / Stylist Note */}
                         <div className="bg-gray-50/80 rounded-xl p-3 border border-gray-100 mb-5">
                           <p className="text-xs text-gray-600 leading-relaxed">
-                            💡 <span className="font-semibold text-gray-800">Stylist note:</span> {outfit.reason}
+                            <span className="font-semibold text-gray-800">Stylist note:</span> {outfit.reason}
                           </p>
                         </div>
                       </div>

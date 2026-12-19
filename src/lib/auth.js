@@ -194,6 +194,16 @@ export function initAuthListener() {
   return () => sub?.subscription?.unsubscribe();
 }
 
+/**
+ * Returns true when signed in. Otherwise opens the sign up popup and returns false.
+ * Use it to guard actions that need an account, e.g. adding your own clothes.
+ */
+export function requireAuth(mode = 'signup') {
+  if (getCurrentUser()?.id) return true;
+  openAuthModal(mode);
+  return false;
+}
+
 /** Open the sign in / sign up popup from anywhere in the app */
 export function openAuthModal(mode = 'login') {
   if (typeof window !== 'undefined') {

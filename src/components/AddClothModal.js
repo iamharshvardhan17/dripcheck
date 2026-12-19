@@ -18,6 +18,7 @@ import {
   SEASONS,
   COLORS,
 } from '@/lib/constants';
+import { requireAuth } from '@/lib/auth';
 
 export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [name, setName] = useState('');
@@ -58,7 +59,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
       setName('');
       setCategory('tops');
       const defaultSubs = SUBCATEGORIES['tops'] || [];
-      setSubcategory(defaultSubs[0] || '');
+      setSubcategory((defaultSubs[0] || '').toLowerCase());
       setColor(COLORS[0].hex);
       setColorName(COLORS[0].name);
       setSelectedOccasions(['casual']);
@@ -74,7 +75,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const handleCategoryChange = (newCategory) => {
     setCategory(newCategory);
     const available = SUBCATEGORIES[newCategory] || [];
-    setSubcategory(available[0] || '');
+    setSubcategory((available[0] || '').toLowerCase());
     if (errors.category) {
       setErrors((prev) => ({ ...prev, category: undefined }));
     }
@@ -212,7 +213,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
       id: editItem?.id || uuidv4(),
       name: name.trim(),
       category,
-      subcategory: subcategory || (SUBCATEGORIES[category]?.[0] || ''),
+      subcategory: subcategory || (SUBCATEGORIES[category]?.[0] || '').toLowerCase(),
       color,
       colorName,
       occasions: selectedOccasions,
@@ -392,7 +393,6 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    <span>{occ.emoji}</span>
                     <span>{occ.label}</span>
                   </button>
                 );
@@ -428,7 +428,6 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    <span>{season.emoji}</span>
                     <span>{season.label}</span>
                   </button>
                 );
@@ -474,7 +473,9 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
             ) : (
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => {
+                  if (requireAuth('signup')) fileInputRef.current?.click();
+                }}
                 className="w-full h-32 border-2 border-dashed border-gray-200 rounded-xl hover:border-brand-400 bg-gray-50/50 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-brand-600 transition-colors"
               >
                 <div className="w-9 h-9 rounded-full bg-white shadow-xs flex items-center justify-center text-brand-600">

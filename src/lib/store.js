@@ -3,6 +3,12 @@ import { getCurrentUser } from './auth';
 import { SAMPLE_CLOTHES } from './sampleClothes';
 
 const KEY_PREFIX = 'wardrobe_clothes';
+// Visitors get a practice copy of the samples that lasts for this browser tab only
+const GUEST_DEMO_KEY = 'wardrobe_guest_demo';
+
+function isGuest() {
+  return !getCurrentUser()?.id;
+}
 
 /** Each account gets its own local copy so users on one device never see each other's data */
 function storageKey() {
@@ -66,8 +72,15 @@ function cloud(run) {
  */
 export function getClothes() {
   if (typeof window === 'undefined') return [];
-  // Visitors see an example wardrobe (read-only; writes require sign in)
-  if (!getCurrentUser()?.id) return SAMPLE_CLOTHES;
+  if (isGuest()) {
+    try {
+      const demo = window.sessionStorage.getItem(GUEST_DEMO_KEY);
+      const parsed = demo ? JSON.parse(demo) : null;
+      return Array.isArray(parsed) ? parsed : SAMPLE_CLOTHES;
+    } catch {
+      return SAMPLE_CLOTHES;
+    }
+  }
   try {
     const raw = window.localStorage.getItem(storageKey());
     if (!raw) return [];
@@ -86,6 +99,10 @@ export function getClothes() {
 export function saveClothes(clothes) {
   if (typeof window === 'undefined') return;
   try {
+    if (isGuest()) {
+      window.sessionStorage.setItem(GUEST_DEMO_KEY, JSON.stringify(clothes || []));
+      return;
+    }
     window.localStorage.setItem(storageKey(), JSON.stringify(clothes || []));
   } catch (error) {
     console.error('Failed to save wardrobe to localStorage:', error);
@@ -142,7 +159,7 @@ export async function fetchClothesFromCloud() {
  * @returns {Array} updated clothes array
  */
 export function addCloth(cloth) {
-  if (!getCurrentUser()?.id) return getClothes(); // sign-in required
+  if (isGuest()) return getClothes(); // adding your own items needs an account
   const newItem = {
     ...cloth,
     favorite: Boolean(cloth.favorite),
@@ -160,7 +177,6 @@ export function addCloth(cloth) {
  * @returns {Array} updated clothes array
  */
 export function updateCloth(id, updates) {
-  if (!getCurrentUser()?.id) return getClothes();
   const updated = getClothes().map((item) => (item.id === id ? { ...item, ...updates } : item));
   saveClothes(updated);
 
@@ -184,7 +200,6 @@ export function updateCloth(id, updates) {
  * @returns {Array} updated clothes array
  */
 export function deleteCloth(id) {
-  if (!getCurrentUser()?.id) return getClothes();
   const updated = getClothes().filter((item) => item.id !== id);
   saveClothes(updated);
   cloud((uid) => supabase.from('clothes').delete().eq('id', id).eq('user_id', uid));
@@ -196,7 +211,6 @@ export function deleteCloth(id) {
  * @returns {Array} updated clothes array
  */
 export function toggleFavorite(id) {
-  if (!getCurrentUser()?.id) return getClothes();
   let newStatus = false;
   const updated = getClothes().map((item) => {
     if (item.id === id) {
@@ -215,7 +229,6 @@ export function toggleFavorite(id) {
  * @returns {Array} updated clothes array
  */
 export function incrementWear(id) {
-  if (!getCurrentUser()?.id) return getClothes();
   let newCount = 1;
   const updated = getClothes().map((item) => {
     if (item.id === id) {

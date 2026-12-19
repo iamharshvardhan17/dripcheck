@@ -17,20 +17,20 @@ export const SUBCATEGORIES = {
 };
 
 export const OCCASIONS = [
-  { value: 'casual', label: 'Casual', emoji: '😎' },
-  { value: 'formal', label: 'Formal / Office', emoji: '💼' },
-  { value: 'party', label: 'Party', emoji: '🎉' },
-  { value: 'date', label: 'Date Night', emoji: '❤️' },
-  { value: 'gym', label: 'Gym / Sports', emoji: '💪' },
-  { value: 'wedding', label: 'Wedding / Traditional', emoji: '💍' },
-  { value: 'interview', label: 'Interview', emoji: '🎯' },
+  { value: 'casual', label: 'Casual' },
+  { value: 'formal', label: 'Formal / Office' },
+  { value: 'party', label: 'Party' },
+  { value: 'date', label: 'Date Night' },
+  { value: 'gym', label: 'Gym / Sports' },
+  { value: 'wedding', label: 'Wedding / Traditional' },
+  { value: 'interview', label: 'Interview' },
 ];
 
 export const SEASONS = [
-  { value: 'summer', label: 'Summer', emoji: '☀️' },
-  { value: 'winter', label: 'Winter', emoji: '❄️' },
-  { value: 'monsoon', label: 'Monsoon', emoji: '🌧️' },
-  { value: 'all', label: 'All Seasons', emoji: '🌈' },
+  { value: 'summer', label: 'Summer' },
+  { value: 'winter', label: 'Winter' },
+  { value: 'monsoon', label: 'Monsoon' },
+  { value: 'all', label: 'All Seasons' },
 ];
 
 export const COLORS = [
