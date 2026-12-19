@@ -156,3 +156,12 @@ textarea,
 body {
   overscroll-behavior-y: none;
 }
+
+/* Horizontal scrollers that hide their scrollbar but still scroll by touch, mouse and trackpad */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

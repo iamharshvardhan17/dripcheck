@@ -23,6 +23,7 @@ import {
   Sparkles,
   ArrowUpDown,
   Filter,
+  Heart,
 } from 'lucide-react';
 
 const SORT_OPTIONS = [
@@ -38,10 +39,21 @@ export default function WardrobePage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+
+  // Open with a filter when coming from a dashboard card, e.g. /wardrobe?show=favorites
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('show') === 'favorites') setFavoritesOnly(true);
+    const sort = params.get('sort');
+    if (SORT_OPTIONS.some((o) => o.value === sort)) setSortBy(sort);
+    const category = params.get('category');
+    if (CATEGORIES.some((c) => c.value === category)) setSelectedCategory(category);
+  }, []);
 
   // Load clothes from store on mount
   useEffect(() => {
@@ -96,6 +108,10 @@ export default function WardrobePage() {
   const filteredAndSortedClothes = useMemo(() => {
     let result = [...clothes];
 
+    if (favoritesOnly) {
+      result = result.filter((item) => item.favorite);
+    }
+
     // Filter by Category
     if (selectedCategory !== 'all') {
       result = result.filter(
@@ -139,7 +155,7 @@ export default function WardrobePage() {
     });
 
     return result;
-  }, [clothes, selectedCategory, searchQuery, sortBy]);
+  }, [clothes, selectedCategory, searchQuery, sortBy, favoritesOnly]);
 
   // Category filters list with "All" option
   const categoryFilters = [
@@ -230,6 +246,20 @@ export default function WardrobePage() {
 
           {/* Bottom row: Category Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar text-xs">
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((v) => !v)}
+              aria-pressed={favoritesOnly}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap transition-all ${
+                favoritesOnly
+                  ? 'bg-rose-500 text-white shadow-xs'
+                  : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-white' : ''}`} />
+              Favorites
+            </button>
+            <span aria-hidden="true" className="w-px h-5 bg-gray-200 flex-shrink-0" />
             {categoryFilters.map((cat) => {
               const isActive = selectedCategory === cat.value;
               return (
@@ -291,16 +321,21 @@ export default function WardrobePage() {
               <Filter className="w-6 h-6" />
             </div>
             <h3 className="text-base font-semibold text-gray-900 mb-1">
-              No matching items found
+              {favoritesOnly && !searchQuery && selectedCategory === 'all'
+                ? 'No favorites yet'
+                : 'No matching items found'}
             </h3>
             <p className="text-xs text-gray-500 mb-4">
-              Try adjusting your category filter or search keywords.
+              {favoritesOnly && !searchQuery && selectedCategory === 'all'
+                ? 'Tap the heart on any item to add it to your favorites.'
+                : 'Try adjusting your filters or search keywords.'}
             </p>
             <button
               type="button"
               onClick={() => {
                 setSelectedCategory('all');
                 setSearchQuery('');
+                setFavoritesOnly(false);
               }}
               className="px-4 py-2 rounded-lg text-xs font-semibold text-brand-600 hover:bg-brand-50 border border-brand-200 transition-colors"
             >

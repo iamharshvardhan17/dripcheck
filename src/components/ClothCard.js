@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   Heart,
   Pencil,
@@ -13,6 +14,7 @@ import {
   Layers,
   Check,
   X,
+  Wand2,
 } from 'lucide-react';
 
 const CATEGORY_ICON_MAP = {
@@ -142,8 +144,16 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
             <span className="hidden sm:inline text-gray-400">worn</span>
           </button>
 
-          {/* Edit & Delete Buttons */}
+          {/* Make outfit, Edit & Delete Buttons */}
           <div className="flex items-center gap-1">
+            <Link
+              href={`/outfit?build=${encodeURIComponent(cloth.id)}`}
+              title="Make an outfit with this"
+              aria-label={`Make an outfit with ${cloth.name}`}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+            >
+              <Wand2 className="w-3.5 h-3.5" />
+            </Link>
             <button
               type="button"
               onClick={() => onEdit && onEdit(cloth)}

@@ -19,6 +19,7 @@ import {
 
 import { useState } from 'react';
 import { SAMPLE_CLOTHES } from '@/lib/sampleClothes';
+import ClothesStrip from '@/components/ClothesStrip';
 
 // One row of clothes in outfit order: top, bottom, shoes, accessory, outerwear, ethnic, repeat
 const STRIP_ORDER = ['tops', 'bottoms', 'shoes', 'accessories', 'outerwear', 'ethnic'];
@@ -271,30 +272,7 @@ export default function LandingPage() {
         <p className="text-center text-xs font-semibold uppercase tracking-widest text-gray-400 mb-6 px-4">
           One closet, endless outfits
         </p>
-        <div className="relative overflow-hidden motion-reduce:overflow-x-auto">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-32 bg-gradient-to-r from-white to-transparent z-10" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-32 bg-gradient-to-l from-white to-transparent z-10" />
-          <ul className="flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
-            {[...WARDROBE_STRIP, ...WARDROBE_STRIP].map((item, i) => {
-              const isCopy = i >= WARDROBE_STRIP.length; // second copy makes the loop seamless
-              return (
-                <li key={`${item.id}-${i}`} aria-hidden={isCopy || undefined} className="w-36 sm:w-44 pr-4 flex-shrink-0">
-                  <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 shadow-soft">
-                    <img
-                      src={item.thumb}
-                      alt={isCopy ? '' : item.name}
-                      loading="lazy"
-                      draggable="false"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <p className="mt-2 text-xs font-medium text-gray-700 truncate">{item.name}</p>
-                  <p className="text-[11px] text-gray-400 capitalize">{item.subcategory}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <ClothesStrip items={WARDROBE_STRIP} />
       </section>
 
       {/* How It Works Section */}

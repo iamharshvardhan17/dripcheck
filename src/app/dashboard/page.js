@@ -17,6 +17,7 @@ import {
   Calendar,
   Layers,
   ChevronRight,
+  Wand2,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -131,7 +132,7 @@ export default function DashboardPage() {
         <section aria-label="Wardrobe Statistics" className="mb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Total Items */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
+            <Link href="/wardrobe" aria-label="See all items" className="group bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md hover:border-brand-200 active:scale-[0.99]">
               <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 text-white flex items-center justify-center shadow-sm">
                 <Shirt className="w-6 h-6" />
               </div>
@@ -146,10 +147,11 @@ export default function DashboardPage() {
                   <span className="text-xs text-gray-400 font-medium">pieces</span>
                 </div>
               </div>
-            </div>
+              <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
+            </Link>
 
             {/* Favorites */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
+            <Link href="/wardrobe?show=favorites" aria-label="See your favorites" className="group bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md hover:border-brand-200 active:scale-[0.99]">
               <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                 <Heart className="w-6 h-6 fill-rose-500 text-rose-500" />
               </div>
@@ -164,10 +166,11 @@ export default function DashboardPage() {
                   <span className="text-xs text-gray-400 font-medium">starred</span>
                 </div>
               </div>
-            </div>
+              <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
+            </Link>
 
             {/* Most Worn */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
+            <Link href="/wardrobe?sort=most_worn" aria-label="See your most worn items" className="group bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md hover:border-brand-200 active:scale-[0.99]">
               <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6" />
               </div>
@@ -187,10 +190,11 @@ export default function DashboardPage() {
                   </p>
                 )}
               </div>
-            </div>
+              <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
+            </Link>
 
             {/* Categories */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
+            <a href="#category-breakdown" aria-label="See your categories" className="group bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md hover:border-brand-200 active:scale-[0.99]">
               <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                 <Grid3x3 className="w-6 h-6" />
               </div>
@@ -207,7 +211,8 @@ export default function DashboardPage() {
                   </span>
                 </div>
               </div>
-            </div>
+              <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
+            </a>
           </div>
         </section>
 
@@ -216,7 +221,7 @@ export default function DashboardPage() {
           <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
             Quick Actions
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <Link
               href="/wardrobe"
               className="group relative bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex items-center justify-between"
@@ -253,6 +258,26 @@ export default function DashboardPage() {
                 </div>
               </div>
               <ChevronRight className="w-5 h-5 text-white/70 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+            </Link>
+
+            <Link
+              href="/outfit?mode=build"
+              className="group relative bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex items-center justify-between"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 group-hover:bg-rose-100 transition-all">
+                  <Wand2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 group-hover:text-brand-700 transition-colors">
+                    Make My Own Outfit
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    Pick each piece yourself
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all" />
             </Link>
 
             <Link
@@ -402,14 +427,17 @@ export default function DashboardPage() {
           </section>
 
           {/* 5. Category Breakdown (5 cols) */}
-          <section className="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between">
+          <section
+            id="category-breakdown"
+            className="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between scroll-mt-24"
+          >
             <div>
               <div className="mb-5">
                 <h2 className="text-lg font-bold text-gray-900">
                   Category Breakdown
                 </h2>
                 <p className="text-xs text-gray-500">
-                  Distribution of clothes across categories
+                  Tap a category to see those clothes
                 </p>
               </div>
 
@@ -426,7 +454,11 @@ export default function DashboardPage() {
                       : 0;
 
                   return (
-                    <div key={cat.value} className="space-y-1.5">
+                    <Link
+                      key={cat.value}
+                      href={`/wardrobe?category=${cat.value}`}
+                      className="block space-y-1.5 -mx-2 px-2 py-1.5 rounded-xl hover:bg-gray-50 transition-colors"
+                    >
                       <div className="flex items-center justify-between text-xs font-medium">
                         <span className="text-gray-700 flex items-center gap-1.5">
                           <span>{cat.label}</span>
@@ -450,7 +482,7 @@ export default function DashboardPage() {
                           style={{ width: `${barWidth}%` }}
                         />
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

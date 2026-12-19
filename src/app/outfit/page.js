@@ -8,6 +8,7 @@ import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
 import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
+import OutfitBuilder from '@/components/OutfitBuilder';
 import {
   Sparkles,
   Check,
@@ -53,6 +54,29 @@ export default function OutfitPage() {
   const [note, setNote] = useState('');
   const [source, setSource] = useState('rules'); // 'ai' | 'rules'
   const [tip, setTip] = useState('');
+  const [mode, setMode] = useState('ideas'); // 'ideas' | 'build'
+  const [buildStartId, setBuildStartId] = useState(null);
+
+  // /outfit?build=<itemId> or /outfit?mode=build opens the make-your-own builder
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const startId = params.get('build');
+    if (startId || params.get('mode') === 'build') {
+      setMode('build');
+      if (startId) setBuildStartId(startId);
+    }
+  }, []);
+
+  const switchMode = (next) => {
+    setMode(next);
+    const url = next === 'build' ? '/outfit?mode=build' : '/outfit';
+    window.history.replaceState(null, '', url);
+  };
+
+  const handleWearItems = (ids) => {
+    ids.forEach((id) => incrementWear(id));
+    setClothes(getClothes());
+  };
 
   useEffect(() => {
     aiEnabled().then(setAiOn);
@@ -234,10 +258,39 @@ export default function OutfitPage() {
             What should I wear?
           </h1>
           <p className="mt-2 text-sm sm:text-base text-gray-500">
-            Pick an occasion and we&apos;ll find the perfect outfit from your wardrobe.
+            {mode === 'build'
+              ? 'Put a look together yourself: pick a top, bottom, shoes, bag and more.'
+              : 'Pick an occasion and we\'ll find the perfect outfit from your wardrobe.'}
           </p>
+
+          {/* Get ideas vs make my own */}
+          <div role="tablist" aria-label="How to make an outfit" className="mt-6 inline-flex p-1 rounded-full bg-gray-100 border border-gray-200">
+            {[
+              { value: 'ideas', label: 'Get ideas' },
+              { value: 'build', label: 'Make my own' },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={mode === option.value}
+                onClick={() => switchMode(option.value)}
+                className={`px-5 py-2 rounded-full text-sm font-semibold transition-all ${
+                  mode === option.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
 
+        {mode === 'build' && (
+          <OutfitBuilder clothes={clothes} initialItemId={buildStartId} onWear={handleWearItems} />
+        )}
+
+        {mode === 'ideas' && (
+        <>
         {/* 2 & 3. Selectors Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 mb-10">
           {/* Occasion Selector */}
@@ -600,6 +653,8 @@ export default function OutfitPage() {
               </div>
             )}
           </section>
+        )}
+        </>
         )}
       </main>
     </div>

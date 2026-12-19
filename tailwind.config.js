@@ -50,17 +50,12 @@ module.exports = {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
-        marquee: {
-          from: { transform: 'translateX(0)' },
-          to: { transform: 'translateX(-50%)' },
-        },
       },
       animation: {
         'fade-in': 'fade-in 180ms ease-out both',
         'fade-up': 'fade-up 400ms cubic-bezier(0.16, 1, 0.3, 1) both',
         'slide-up': 'slide-up 300ms cubic-bezier(0.16, 1, 0.3, 1) both',
         'zoom-in': 'zoom-in 180ms ease-out both',
-        marquee: 'marquee 60s linear infinite',
       },
     },
   },
