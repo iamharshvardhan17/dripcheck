@@ -183,7 +183,7 @@ export default function DashboardPage() {
 
             {/* Categories */}
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
-              <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                 <Grid3x3 className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">

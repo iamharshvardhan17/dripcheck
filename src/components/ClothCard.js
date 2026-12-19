@@ -37,19 +37,20 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
   };
 
   return (
-    <div className="group relative flex flex-col bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 overflow-hidden">
+    <div className="group relative flex flex-col bg-white rounded-2xl border border-gray-100 shadow-soft hover:shadow-lift hover:border-brand-100 hover:-translate-y-1 transition-all duration-300 overflow-hidden">
       {/* Top Media / Placeholder Section */}
-      <div className="relative w-full aspect-square bg-gray-50 flex items-center justify-center overflow-hidden">
+      <div className="relative w-full aspect-square bg-gradient-to-br from-gray-50 to-brand-50/60 flex items-center justify-center overflow-hidden">
         {cloth.imageUrl ? (
           <img
             src={cloth.imageUrl}
             alt={cloth.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           />
         ) : (
           <div
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center shadow-sm border border-black/10 transition-transform group-hover:scale-105"
-            style={{ backgroundColor: cloth.color || '#9333ea' }}
+            style={{ backgroundColor: cloth.color || '#dc4a35' }}
           >
             <CategoryIcon className="w-10 h-10 sm:w-12 sm:h-12 text-white drop-shadow-md" />
           </div>

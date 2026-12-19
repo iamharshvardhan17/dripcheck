@@ -138,7 +138,7 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col selection:bg-brand-100 selection:text-brand-900 overflow-x-hidden">
+    <div className="min-h-screen bg-[#FFFAF7] flex flex-col selection:bg-brand-100 selection:text-brand-900 overflow-x-hidden">
       {/* Inline Landing Header */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -164,7 +164,7 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative pt-16 pb-24 lg:pt-28 lg:pb-32 bg-gradient-to-b from-brand-50 via-white to-[#FAFAFA] overflow-hidden">
+      <section className="relative pt-16 pb-24 lg:pt-28 lg:pb-32 bg-gradient-to-b from-brand-50 via-white to-[#FFFAF7] overflow-hidden">
         {/* Subtle Decorative Background Shapes */}
         <div
           aria-hidden="true"
@@ -172,7 +172,7 @@ export default function LandingPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute top-48 right-10 w-72 h-72 bg-purple-200/30 rounded-full blur-2xl pointer-events-none"
+          className="absolute top-48 right-10 w-72 h-72 bg-brand-200/30 rounded-full blur-2xl pointer-events-none"
         />
         <div
           aria-hidden="true"
@@ -189,7 +189,7 @@ export default function LandingPage() {
           {/* Main Headline */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 tracking-tight leading-[1.15] mb-6">
             Your Wardrobe, <br className="hidden sm:inline" />
-            <span className="bg-gradient-to-r from-brand-600 via-brand-700 to-purple-800 bg-clip-text text-transparent">
+            <span className="text-brand-600 italic font-display">
               Smartly Organized
             </span>
           </h1>
@@ -214,6 +214,25 @@ export default function LandingPage() {
             >
               <span>Try Outfit Picker</span>
             </Link>
+          </div>
+
+          {/* Social proof */}
+          <div className="mt-10 flex items-center justify-center gap-3">
+            <div className="flex -space-x-3">
+              {['women/44', 'women/68', 'women/21', 'women/55', 'men/32'].map((p) => (
+                <img
+                  key={p}
+                  src={`https://randomuser.me/api/portraits/${p}.jpg`}
+                  alt=""
+                  className="w-10 h-10 rounded-full object-cover border-2 border-white"
+                />
+              ))}
+            </div>
+            <p className="text-sm text-gray-600 text-left">
+              <span className="font-semibold text-gray-900">Join our growing community</span>
+              <br />
+              of people dressing smarter
+            </p>
           </div>
 
           {/* Mini Trust Elements */}
@@ -255,7 +274,7 @@ export default function LandingPage() {
               return (
                 <div
                   key={step.number}
-                  className="relative group bg-[#FAFAFA] rounded-2xl p-8 border border-gray-100 hover:border-brand-200 hover:shadow-md transition-all duration-200 flex flex-col"
+                  className="relative group bg-[#FFFAF7] rounded-2xl p-8 border border-gray-100 hover:border-brand-200 hover:shadow-md transition-all duration-200 flex flex-col"
                 >
                   <div className="flex items-center justify-between mb-6">
                     <div className="w-12 h-12 rounded-xl bg-brand-100/70 text-brand-700 flex items-center justify-center group-hover:scale-110 group-hover:bg-brand-600 group-hover:text-white transition-all">
@@ -285,7 +304,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features Grid Section */}
-      <section className="py-20 lg:py-28 bg-[#FAFAFA]">
+      <section className="py-20 lg:py-28 bg-[#FFFAF7]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-xs uppercase tracking-widest font-bold text-brand-600 mb-2">
@@ -308,7 +327,7 @@ export default function LandingPage() {
                   className="bg-white p-7 rounded-2xl border border-gray-100 hover:border-brand-200 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-12 h-12 rounded-xl bg-purple-50 text-brand-600 flex items-center justify-center mb-6">
+                    <div className="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mb-6">
                       <IconComponent className="w-6 h-6" />
                     </div>
                     <h3 className="text-lg font-bold text-gray-900 mb-2">
@@ -324,6 +343,44 @@ export default function LandingPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* Community / Testimonials */}
+      <section className="py-20 lg:py-28 bg-brand-50/60 border-t border-brand-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <h2 className="text-3xl sm:text-4xl font-display font-bold text-gray-900">
+              Loved by people who love getting dressed
+            </h2>
+            <p className="mt-3 text-gray-600">Real closets, real mornings, a lot less stress.</p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-3">
+            {[
+              { img: 'women/44', name: 'Priya S.', role: 'Marketing manager', quote: 'I stopped re-wearing the same three outfits. It finds combinations I never would have tried.' },
+              { img: 'women/68', name: 'Ananya R.', role: 'College student', quote: 'Packing for a trip took 10 minutes. I just picked the occasion and it did the rest.' },
+              { img: 'men/32', name: 'Rahul M.', role: 'Software engineer', quote: 'Finally know what is actually in my wardrobe. Interview day was zero stress.' },
+              { img: 'women/21', name: 'Meera K.', role: 'Designer', quote: 'The wear count showed me what I never touch. I donated half my closet.' },
+              { img: 'women/55', name: 'Sneha P.', role: 'New mom', quote: 'Five minutes in the morning is all I have. This gives me those minutes back.' },
+              { img: 'women/12', name: 'Kavya T.', role: 'Content creator', quote: 'Wedding season sorted. Ethnic and western pieces all in one place.' },
+            ].map((t) => (
+              <figure key={t.name} className="bg-white rounded-2xl p-6 border border-brand-100 shadow-soft">
+                <blockquote className="text-gray-700 leading-relaxed">“{t.quote}”</blockquote>
+                <figcaption className="mt-5 flex items-center gap-3">
+                  <img
+                    src={`https://randomuser.me/api/portraits/${t.img}.jpg`}
+                    alt={t.name}
+                    loading="lazy"
+                    className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-100"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">{t.name}</p>
+                    <p className="text-xs text-gray-500">{t.role}</p>
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </section>
