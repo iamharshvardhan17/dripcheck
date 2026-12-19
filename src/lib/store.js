@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { getCurrentUser } from './auth';
+import { SAMPLE_CLOTHES } from './sampleClothes';
 
 const KEY_PREFIX = 'wardrobe_clothes';
 
@@ -65,6 +66,8 @@ function cloud(run) {
  */
 export function getClothes() {
   if (typeof window === 'undefined') return [];
+  // Visitors see an example wardrobe (read-only; writes require sign in)
+  if (!getCurrentUser()?.id) return SAMPLE_CLOTHES;
   try {
     const raw = window.localStorage.getItem(storageKey());
     if (!raw) return [];

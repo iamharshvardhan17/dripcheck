@@ -56,6 +56,12 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
           </div>
         )}
 
+        {cloth.isSample && (
+          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-gray-900/75 text-white text-[10px] font-semibold uppercase tracking-wide">
+            Sample
+          </span>
+        )}
+
         {/* Favorite Floating Button */}
         <button
           type="button"

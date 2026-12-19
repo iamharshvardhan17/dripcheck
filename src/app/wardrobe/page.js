@@ -323,7 +323,7 @@ export default function WardrobePage() {
       </main>
 
       {/* Floating Add Item Button (Mobile / Always accessible) */}
-      <div className="fixed bottom-6 right-6 z-40 sm:hidden">
+      <div className="fixed right-4 z-40 sm:hidden bottom-[calc(5rem+env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={handleOpenAdd}
