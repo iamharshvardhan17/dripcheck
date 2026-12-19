@@ -205,7 +205,10 @@ export default function OutfitPage() {
         <div className="text-center max-w-2xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 mb-3">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>AI Wardrobe Stylist</span>
+            <span>Smart Stylist</span>
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white text-[10px] font-bold uppercase tracking-wide text-gray-500 border border-gray-200">
+              AI coming soon
+            </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">
             What should I wear?

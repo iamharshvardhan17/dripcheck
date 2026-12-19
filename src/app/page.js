@@ -18,6 +18,18 @@ import {
 } from 'lucide-react';
 
 import { useState } from 'react';
+import { SAMPLE_CLOTHES } from '@/lib/sampleClothes';
+
+// One row of clothes in outfit order: top, bottom, shoes, accessory, outerwear, ethnic, repeat
+const STRIP_ORDER = ['tops', 'bottoms', 'shoes', 'accessories', 'outerwear', 'ethnic'];
+const WARDROBE_STRIP = (() => {
+  const groups = STRIP_ORDER.map((cat) => SAMPLE_CLOTHES.filter((c) => c.category === cat));
+  const out = [];
+  for (let i = 0; groups.some((g) => i < g.length); i += 1) {
+    groups.forEach((g) => g[i] && out.push(g[i]));
+  }
+  return out.map((c) => ({ ...c, thumb: c.imageUrl.replace('w=600', 'w=320') }));
+})();
 
 export default function LandingPage() {
   const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'yearly'
@@ -101,12 +113,13 @@ export default function LandingPage() {
       yearlyMonthlyEquivalent: 8.99, // 10% off
       yearlyTotal: 107.89, // 10% off ($9.99 * 12 * 0.90)
       discount: '10% OFF',
-      description: 'Full AI-powered stylist experience with unlimited items and advanced recommendations.',
+      description: 'Full stylist experience with unlimited items and advanced recommendations. AI styling is coming soon.',
       highlight: true,
       features: [
         'Unlimited wardrobe items',
-        'Advanced AI occasion & color matching',
-        'Weather & season automated forecasts',
+        'Occasion & color matching',
+        'AI photo tagging & AI stylist (coming soon)',
+        'Weather-based suggestions (coming soon)',
         'Deep closet analytics & wear frequency',
         'High-resolution cloud image backups',
         'Priority feature updates & styling tips',
@@ -129,7 +142,7 @@ export default function LandingPage() {
         '5 individual private wardrobe profiles',
         'Shared borrowing & clothing lending tags',
         'Collaborative family outfit planning',
-        'All Pro AI styling engines for everyone',
+        'All Pro styling features for everyone',
         'Dedicated VIP styling support',
       ],
       buttonText: 'Get Family Plan',
@@ -250,6 +263,37 @@ export default function LandingPage() {
               <span>Instant outfit combinations</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Wardrobe strip: clothes flowing across the page in one line */}
+      <section aria-label="Example wardrobe" className="py-10 sm:py-14 bg-white border-y border-gray-100">
+        <p className="text-center text-xs font-semibold uppercase tracking-widest text-gray-400 mb-6 px-4">
+          One closet, endless outfits
+        </p>
+        <div className="relative overflow-hidden motion-reduce:overflow-x-auto">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-32 bg-gradient-to-r from-white to-transparent z-10" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-32 bg-gradient-to-l from-white to-transparent z-10" />
+          <ul className="flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
+            {[...WARDROBE_STRIP, ...WARDROBE_STRIP].map((item, i) => {
+              const isCopy = i >= WARDROBE_STRIP.length; // second copy makes the loop seamless
+              return (
+                <li key={`${item.id}-${i}`} aria-hidden={isCopy || undefined} className="w-36 sm:w-44 pr-4 flex-shrink-0">
+                  <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 shadow-soft">
+                    <img
+                      src={item.thumb}
+                      alt={isCopy ? '' : item.name}
+                      loading="lazy"
+                      draggable="false"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <p className="mt-2 text-xs font-medium text-gray-700 truncate">{item.name}</p>
+                  <p className="text-[11px] text-gray-400 capitalize">{item.subcategory}</p>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
 

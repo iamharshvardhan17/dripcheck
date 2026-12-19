@@ -248,7 +248,7 @@ export default function DashboardPage() {
                 <div>
                   <h3 className="font-semibold text-white">Get Outfit Idea</h3>
                   <p className="text-xs text-brand-100">
-                    Smart AI stylist matching
+                    Smart outfit matching
                   </p>
                 </div>
               </div>
