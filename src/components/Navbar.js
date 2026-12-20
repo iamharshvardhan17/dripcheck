@@ -3,8 +3,10 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shirt, Menu, X, ArrowRight, User, LogOut, Sparkles, ChevronDown, LayoutDashboard, CalendarDays } from 'lucide-react';
+import { Shirt, Menu, X, ArrowRight, User, LogOut, Sparkles, ChevronDown, LayoutDashboard, CalendarDays, CreditCard } from 'lucide-react';
 import { getCurrentUser, logoutUser, initAuthListener } from '@/lib/auth';
+import { useMyPlan } from '@/lib/billing';
+import { PLAN_NAMES, openPlans } from '@/lib/plans';
 import AuthModal from './AuthModal';
 
 export default function Navbar() {
@@ -15,6 +17,8 @@ export default function Navbar() {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const userMenuRef = useRef(null);
+
+  const plan = useMyPlan();
 
   const isLandingPage = pathname === '/';
 
@@ -192,6 +196,17 @@ export default function Navbar() {
                           <CalendarDays className="w-4 h-4 text-brand-600" />
                           <span>What I Wore</span>
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            openPlans();
+                          }}
+                          className="w-full flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium text-left"
+                        >
+                          <CreditCard className="w-4 h-4 text-brand-600" />
+                          <span>My plan: {PLAN_NAMES[plan] || '...'}</span>
+                        </button>
                       </div>
 
                       <div className="border-t border-gray-100 pt-1">
@@ -289,6 +304,17 @@ export default function Navbar() {
                     <p className="text-sm font-semibold text-gray-900">{user.name}</p>
                     <p className="text-xs text-gray-500">{user.email}</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      openPlans();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg font-medium"
+                  >
+                    <CreditCard className="w-4 h-4 text-brand-600" />
+                    <span>My plan: {PLAN_NAMES[plan] || '...'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={handleLogout}

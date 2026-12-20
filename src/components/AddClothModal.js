@@ -22,6 +22,8 @@ import {
 } from '@/lib/constants';
 import { requireAuth } from '@/lib/auth';
 import { aiTagPhoto, aiEnabled } from '@/lib/aiClient';
+import { getMyPlan } from '@/lib/billing';
+import { hasFinder } from '@/lib/plans';
 
 export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [name, setName] = useState('');
@@ -40,7 +42,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [aiOn, setAiOn] = useState(false);
 
   useEffect(() => {
-    if (isOpen) aiEnabled().then(setAiOn);
+    if (isOpen) Promise.all([aiEnabled(), getMyPlan()]).then(([on, plan]) => setAiOn(on && hasFinder(plan)));
   }, [isOpen]);
 
   const fileInputRef = useRef(null);

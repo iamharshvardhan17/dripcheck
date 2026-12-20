@@ -12,7 +12,7 @@ export function PlanFeatures({ plan, className = '' }) {
           <Check className="w-4 h-4 text-brand-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
           <span>
             {f.text}{' '}
-            {f.soon && <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-semibold whitespace-nowrap">Coming later</span>}
+            {f.soon && <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-semibold whitespace-nowrap">Coming soon</span>}
           </span>
         </li>
       ))}

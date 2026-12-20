@@ -1,15 +1,37 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
-import { PLANS, billingNote, money, monthlyPrice, planById } from '@/lib/plans';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import { getCurrentUser } from '@/lib/auth';
+import { billingOpen, getMyPlan, openBillingPortal, startCheckout, useMyPlan } from '@/lib/billing';
+import { CLOTHES_LIMIT, PLANS, PLAN_NAMES, billingNote, clothesLimit, money, monthlyPrice, planById } from '@/lib/plans';
 import { PeoplePicker, PlanFeatures } from './PlanParts';
 
-const INTRO = {
-  add: { title: 'Choose a plan for your clothes', text: 'Basic keeps your clothes and lets you make outfits yourself. Pro also finds outfits for you.' },
-  find: { title: 'Find My Outfit is part of Pro', text: 'With Basic you make outfits yourself. With Pro, the app finds them from your own clothes.' },
-  browse: { title: 'Choose your plan', text: 'Pick what fits you. You can see everything each plan includes below.' },
+const WANTED = 'capsul_wanted_plan'; // what they picked before signing in
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function introFor(reason, mine) {
+  if (reason === 'limit') {
+    return {
+      title: `Your ${PLAN_NAMES[mine]} plan holds ${clothesLimit(mine)} clothes`,
+      text: `${mine === 'free' ? `Basic holds ${CLOTHES_LIMIT.basic}, and Pro has no limit.` : 'Pro has no limit.'} Everything you saved stays. You can also remove something to make space.`,
+    };
+  }
+  if (reason === 'find') {
+    return { title: 'Find My Outfit is part of Pro', text: 'On other plans you make outfits yourself. With Pro, the app finds them from your own clothes.' };
+  }
+  return { title: 'Choose your plan', text: `The Free plan holds ${CLOTHES_LIMIT.free} clothes. Pick a plan when you need more.` };
+}
+
+const PAYMENT = {
+  checking: { title: () => 'Checking your payment', text: 'This usually takes a few seconds.' },
+  done: { title: (name) => `You’re on ${name}`, text: 'Your payment went through. Thank you!' },
+  slow: { title: () => 'Still waiting for your payment', text: 'It can take a few minutes. Your plan changes on its own when it arrives, so please don’t pay again.' },
+  failed: { title: () => 'The payment didn’t go through', text: 'Your plan hasn’t changed. You can try again or use another card.' },
 };
+
+const MAIN_BUTTON = 'mt-4 w-full h-12 rounded-full bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60';
 
 /** Popup with the three plans. Opened from anywhere with openPlans() or plansFirst(). */
 export default function PlansModal() {
@@ -18,7 +40,13 @@ export default function PlansModal() {
   const [cycle, setCycle] = useState('monthly');
   const [people, setPeople] = useState(5);
   const [chosen, setChosen] = useState(false);
+  const [canPay, setCanPay] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [payment, setPayment] = useState(null); // after paying: 'checking' | 'done' | 'slow' | 'failed'
   const closeRef = useRef(null);
+  const router = useRouter();
+  const mine = useMyPlan() || 'free';
   const open = Boolean(request);
 
   useEffect(() => {
@@ -27,10 +55,53 @@ export default function PlansModal() {
       setCycle(detail.cycle);
       setPeople(detail.people);
       setChosen(detail.reason === 'chosen');
+      setPayment(null);
+      setError('');
+      setBusy(false);
       setRequest(detail);
+      billingOpen().then(setCanPay);
     };
+    // Signed in after picking a plan: carry on where they were
+    const onAuth = () => {
+      const wanted = window.sessionStorage.getItem(WANTED);
+      if (!wanted || !getCurrentUser()?.id) return;
+      window.sessionStorage.removeItem(WANTED);
+      onOpen({ detail: { people: 5, ...JSON.parse(wanted), reason: 'chosen' } });
+    };
+    // Coming back with the browser's Back button can show the old page: free the button again
+    const onShow = () => setBusy(false);
     window.addEventListener('capsul_open_plans', onOpen);
-    return () => window.removeEventListener('capsul_open_plans', onOpen);
+    window.addEventListener('capsul_auth_changed', onAuth);
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      window.removeEventListener('capsul_open_plans', onOpen);
+      window.removeEventListener('capsul_auth_changed', onAuth);
+      window.removeEventListener('pageshow', onShow);
+    };
+  }, []);
+
+  // Back from the payment page: /wardrobe?paid=pro&status=active
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const paid = url.searchParams.get('paid');
+    if (!paid) return;
+    const failed = url.searchParams.get('status') === 'failed';
+    window.history.replaceState(null, '', url.pathname);
+    setPlanId(planById(paid).id);
+    setPayment(failed ? 'failed' : 'checking');
+    setRequest({ reason: 'paid' });
+    if (failed) return;
+    (async () => {
+      // The payment service tells our server separately, usually within a few seconds
+      for (let i = 0; i < 12; i += 1) {
+        if ((await getMyPlan({ fresh: true })) === paid) {
+          setPayment('done');
+          return;
+        }
+        await wait(2500);
+      }
+      setPayment('slow');
+    })();
   }, []);
 
   useEffect(() => {
@@ -49,18 +120,43 @@ export default function PlansModal() {
 
   useEffect(() => {
     if (open) closeRef.current?.focus({ preventScroll: true });
-  }, [open, chosen]);
+  }, [open, chosen, payment]);
 
   if (!open) return null;
 
   const plan = planById(planId);
-  const intro = INTRO[request.reason] || INTRO.browse;
+  const intro = introFor(request.reason, mine);
+  const paying = mine !== 'free';
   const price = `${money(monthlyPrice(plan, cycle))}/month`;
   const close = () => setRequest(null);
   const carryOn = () => {
     const { onContinue } = request;
     close();
     onContinue?.();
+  };
+
+  const go = async (getAddress) => {
+    if (!getCurrentUser()?.id) {
+      window.sessionStorage.setItem(WANTED, JSON.stringify({ plan: planId, cycle }));
+      close();
+      router.push('/login');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    const res = await getAddress();
+    if (res.ok && res.data?.url) {
+      window.location.assign(res.data.url);
+      return;
+    }
+    setBusy(false);
+    setError(
+      res.status === 401
+        ? 'Please sign in again, then try once more.'
+        : res.status === 404
+          ? 'This plan was given to you, so there is nothing to pay or cancel.'
+          : 'The payment page didn’t open. You haven’t been charged. Please try again in a minute.'
+    );
   };
 
   return (
@@ -74,30 +170,79 @@ export default function PlansModal() {
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="plans-title" className="pt-1 text-lg font-bold text-gray-900">
-            {chosen ? `You picked ${plan.name}` : intro.title}
+            {payment ? PAYMENT[payment].title(plan.name) : chosen ? (mine === plan.id ? `Your plan: ${plan.name}` : `You picked ${plan.name}`) : intro.title}
           </h2>
           <button ref={closeRef} type="button" onClick={close} aria-label="Close" className="p-2 -mr-2 rounded-full text-gray-500 hover:text-gray-900 hover:bg-gray-100">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {chosen ? (
+        {payment ? (
+          <div>
+            <p role="status" className="mt-2 flex items-start gap-2 text-sm text-gray-700">
+              {payment === 'checking' && <Loader2 className="w-5 h-5 flex-shrink-0 text-brand-600 animate-spin" aria-hidden="true" />}
+              {payment === 'done' && <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600" aria-hidden="true" />}
+              {(payment === 'failed' || payment === 'slow') && <AlertCircle className="w-5 h-5 flex-shrink-0 text-amber-600" aria-hidden="true" />}
+              {PAYMENT[payment].text}
+            </p>
+            {payment === 'done' && <PlanFeatures plan={plan} className="mt-4 space-y-2" />}
+            <button
+              type="button"
+              onClick={payment === 'failed' ? () => { setPayment(null); setChosen(true); billingOpen().then(setCanPay); } : close}
+              className="mt-5 w-full h-12 rounded-full bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700"
+            >
+              {payment === 'failed' ? 'Try again' : 'OK'}
+            </button>
+          </div>
+        ) : chosen ? (
           <div>
             <div className="mt-3 rounded-2xl bg-brand-50 border border-brand-100 p-4">
-              <p className="text-base font-bold text-gray-900">
-                {price}
-                {plan.id === 'family' && <span className="font-semibold text-gray-600"> for {people} people</span>}
-              </p>
-              <p className="text-xs text-gray-500 mb-3">{billingNote(plan, cycle)}</p>
+              {mine !== plan.id && (
+                <>
+                  <p className="text-base font-bold text-gray-900">
+                    {price}
+                    {plan.id === 'family' && <span className="font-semibold text-gray-600"> for {people} people</span>}
+                  </p>
+                  <p className="text-xs text-gray-500 mb-3">{billingNote(plan, cycle)}</p>
+                </>
+              )}
               <PlanFeatures plan={plan} className="space-y-2" />
             </div>
-            <p className="mt-4 flex items-start gap-2 text-sm text-gray-700">
-              <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600" aria-hidden="true" />
-              Paying isn&rsquo;t open yet, so you haven&rsquo;t been charged. Until it opens, you can use the app for free.
-            </p>
-            <button type="button" onClick={carryOn} className="mt-4 w-full h-12 rounded-full bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700">
-              Continue for free
-            </button>
+            {mine === plan.id ? (
+              <>
+                <p className="mt-4 text-sm text-gray-700">This is the plan you have now.</p>
+                {canPay && (
+                  <button type="button" disabled={busy} onClick={() => go(openBillingPortal)} className={MAIN_BUTTON}>
+                    {busy ? 'Opening...' : 'Manage or cancel'}
+                  </button>
+                )}
+              </>
+            ) : canPay && !plan.notYet ? (
+              <>
+                <p className="mt-4 text-sm text-gray-700">
+                  {paying
+                    ? `You have ${PLAN_NAMES[mine]} now. On the next page you can switch and see the exact price before you agree.`
+                    : 'You pay on a secure page run by Dodo Payments. Tax may be added for your country. You can cancel any time.'}
+                </p>
+                <button type="button" disabled={busy} onClick={() => go(() => startCheckout(plan.id, cycle))} className={MAIN_BUTTON}>
+                  {busy ? 'Opening...' : paying ? `Switch to ${plan.name}` : 'Go to payment'}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="mt-4 flex items-start gap-2 text-sm text-gray-700">
+                  <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600" aria-hidden="true" />
+                  <span>
+                    {canPay ? `${plan.name} is coming soon` : 'Paying is coming soon'}, so you haven&rsquo;t been charged.
+                    {!paying && ` Until then you can keep up to ${CLOTHES_LIMIT.free} clothes for free.`}
+                  </span>
+                </p>
+                <button type="button" onClick={carryOn} className={MAIN_BUTTON}>
+                  {paying ? 'OK' : 'Continue with Free'}
+                </button>
+              </>
+            )}
+            {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
             <button type="button" onClick={() => { setRequest({ ...request, reason: 'browse' }); setChosen(false); }} className="mt-2 w-full h-11 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-50">
               See other plans
             </button>
@@ -133,6 +278,7 @@ export default function PlansModal() {
                       <span className={`w-5 h-5 rounded-full border-2 flex-shrink-0 ${on ? 'border-brand-600 bg-brand-600 shadow-[inset_0_0_0_3px_#fff]' : 'border-gray-300'}`} aria-hidden="true" />
                       <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-sm font-bold text-gray-900">{p.name}</span>
+                        {p.id === mine && <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold">Your plan</span>}
                         {p.badge && <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[11px] font-semibold">{p.badge}</span>}
                       </span>
                       <span className="text-right whitespace-nowrap">
@@ -153,11 +299,11 @@ export default function PlansModal() {
             </div>
 
             <button type="button" onClick={() => setChosen(true)} className="mt-4 w-full h-12 rounded-full bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700">
-              Choose {plan.name} for {price}
+              {mine === plan.id ? `See my ${plan.name} plan` : `Choose ${plan.name} for ${price}`}
             </button>
             {request.onContinue && (
               <button type="button" onClick={carryOn} className="mt-2 w-full h-11 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-50">
-                Continue for free for now
+                Continue for now
               </button>
             )}
           </div>

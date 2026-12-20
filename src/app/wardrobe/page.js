@@ -14,8 +14,9 @@ import {
 } from '@/lib/store';
 import { logWear, syncWearLog, withLastWorn, useWearLog } from '@/lib/wearLog';
 import { CATEGORIES } from '@/lib/constants';
-import { requireAuth } from '@/lib/auth';
-import { plansFirst } from '@/lib/plans';
+import { getCurrentUser, requireAuth } from '@/lib/auth';
+import { getMyPlan, useMyPlan } from '@/lib/billing';
+import { PLAN_NAMES, clothesLimit, openPlans } from '@/lib/plans';
 import {
   Plus,
   Search,
@@ -46,6 +47,9 @@ export default function WardrobePage() {
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [ownClothes, setOwnClothes] = useState(false); // true once their own list has replaced the samples
+  const plan = useMyPlan();
+  const limit = clothesLimit(plan);
 
   // Open with a filter when coming from a dashboard card, e.g. /wardrobe?show=favorites
   useEffect(() => {
@@ -62,14 +66,25 @@ export default function WardrobePage() {
     const loaded = getClothes();
     setClothes(loaded);
     setIsLoaded(true);
-    const sync = () =>
+    const sync = () => {
       fetchClothesFromCloud().then((synced) => {
         setClothes(synced);
+        setOwnClothes(Boolean(getCurrentUser()?.id));
         syncWearLog();
       });
+    };
     sync();
+    const onFull = () => {
+      setClothes(getClothes());
+      sync();
+      openPlans({ reason: 'limit' });
+    };
     window.addEventListener('capsul_auth_changed', sync);
-    return () => window.removeEventListener('capsul_auth_changed', sync);
+    window.addEventListener('capsul_plan_full', onFull);
+    return () => {
+      window.removeEventListener('capsul_auth_changed', sync);
+      window.removeEventListener('capsul_plan_full', onFull);
+    };
   }, []);
 
   // Handlers for clothing mutations
@@ -84,12 +99,14 @@ export default function WardrobePage() {
     setEditingItem(null);
   };
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = async () => {
     if (!requireAuth('signup')) return; // adding your own clothes needs an account
-    plansFirst('add', () => {
-      setEditingItem(null);
-      setIsModalOpen(true);
-    });
+    if (getClothes().length >= clothesLimit(await getMyPlan())) {
+      openPlans({ reason: 'limit' });
+      return;
+    }
+    setEditingItem(null);
+    setIsModalOpen(true);
   };
 
   const handleEditCloth = (cloth) => {
@@ -200,6 +217,14 @@ export default function WardrobePage() {
             <p className="text-sm text-gray-500 mt-1">
               Catalog, organize, and track everything in your closet.
             </p>
+            {ownClothes && plan && limit !== Infinity && (
+              <p className="text-sm text-gray-600 mt-2">
+                {PLAN_NAMES[plan]} plan: {clothes.length} of {limit} clothes used.{' '}
+                <button type="button" onClick={() => openPlans()} className="py-1 font-semibold text-brand-700 underline underline-offset-2">
+                  Get more space
+                </button>
+              </p>
+            )}
           </div>
 
           {/* Desktop Add Button */}

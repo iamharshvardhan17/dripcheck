@@ -170,7 +170,15 @@ export function addCloth(cloth) {
   };
   const updated = [newItem, ...getClothes()];
   saveClothes(updated);
-  cloud((uid) => supabase.from('clothes').upsert([toRow(newItem, uid)]));
+  cloud(async (uid) => {
+    const res = await supabase.from('clothes').upsert([toRow(newItem, uid)]);
+    if (/PLAN_LIMIT/.test(res.error?.message || '')) {
+      // The account was already full, e.g. from adding clothes on another phone
+      saveClothes(getClothes().filter((c) => c.id !== newItem.id));
+      window.dispatchEvent(new CustomEvent('capsul_plan_full'));
+    }
+    return res;
+  });
   return updated;
 }
 

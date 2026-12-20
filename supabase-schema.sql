@@ -52,6 +52,104 @@ TO authenticated
 USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
+-- ---- Plans: which user has which plan ----
+-- See everyone who has a plan: Table Editor -> subscriptions. No row means the Free plan.
+-- Users can read their own row but can't change it. Only the payment webhook (or you, here) can.
+CREATE TABLE IF NOT EXISTS public.subscriptions (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT,
+  plan TEXT NOT NULL CHECK (plan IN ('basic', 'pro', 'family')),
+  status TEXT NOT NULL DEFAULT 'active',
+  paid_until TIMESTAMPTZ, -- empty means no end date (a plan you gave by hand)
+  provider_customer_id TEXT,
+  provider_subscription_id TEXT UNIQUE,
+  updated_at TIMESTAMPTZ DEFAULT now() NOT NULL
+);
+
+ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.subscriptions FROM anon, authenticated;
+GRANT SELECT ON public.subscriptions TO authenticated;
+GRANT ALL ON public.subscriptions TO service_role;
+
+DROP POLICY IF EXISTS "Users read own plan" ON public.subscriptions;
+CREATE POLICY "Users read own plan"
+ON public.subscriptions
+FOR SELECT
+TO authenticated
+USING (auth.uid() = user_id);
+
+-- The plan a user has right now. Renewals get 2 spare days in case the payment is slow.
+CREATE OR REPLACE FUNCTION public.plan_of(uid UUID)
+RETURNS TEXT
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT COALESCE(
+    (SELECT s.plan FROM public.subscriptions s
+     WHERE s.user_id = uid
+       AND (
+         (s.status IN ('active', 'past_due') AND (s.paid_until IS NULL OR now() < s.paid_until + INTERVAL '2 days'))
+         OR (s.status = 'cancelled' AND now() < s.paid_until)
+       )),
+    'free');
+$$;
+
+-- How many clothes a plan can hold. Empty means no limit.
+-- Keep the same numbers in src/lib/plans.js, which is what people see.
+CREATE OR REPLACE FUNCTION public.clothes_limit(plan TEXT)
+RETURNS INTEGER
+LANGUAGE sql IMMUTABLE SET search_path = ''
+AS $$
+  SELECT CASE plan WHEN 'basic' THEN 50 WHEN 'pro' THEN NULL WHEN 'family' THEN NULL ELSE 10 END;
+$$;
+
+-- What the app asks for: the signed-in user's own plan
+CREATE OR REPLACE FUNCTION public.my_plan()
+RETURNS TEXT
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT public.plan_of(auth.uid());
+$$;
+
+REVOKE ALL ON FUNCTION public.plan_of(UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.my_plan() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_plan() TO authenticated;
+
+-- Refuses new clothes above the limit. Clothes already saved are never touched.
+CREATE OR REPLACE FUNCTION public.check_clothes_limit()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE
+  max_items INTEGER;
+BEGIN
+  -- One save at a time per user, so two quick saves can't both slip in
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.user_id::TEXT, 0));
+  -- Saving something that is already there isn't a new item
+  IF EXISTS (SELECT 1 FROM public.clothes c WHERE c.id = NEW.id AND c.user_id = NEW.user_id) THEN
+    RETURN NEW;
+  END IF;
+  max_items := public.clothes_limit(public.plan_of(NEW.user_id));
+  IF max_items IS NOT NULL
+     AND (SELECT count(*) FROM public.clothes c WHERE c.user_id = NEW.user_id) >= max_items THEN
+    RAISE EXCEPTION 'PLAN_LIMIT';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.check_clothes_limit() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS clothes_limit ON public.clothes;
+CREATE TRIGGER clothes_limit
+BEFORE INSERT ON public.clothes
+FOR EACH ROW EXECUTE FUNCTION public.check_clothes_limit();
+
+-- To give someone a plan by hand, change the email and plan, then run this without the dashes:
+--   INSERT INTO public.subscriptions (user_id, email, plan)
+--   SELECT id, email, 'pro' FROM auth.users WHERE email = 'person@example.com'
+--   ON CONFLICT (user_id) DO UPDATE
+--   SET plan = EXCLUDED.plan, status = 'active', paid_until = NULL, updated_at = now();
+
 -- ---- If you already have the OLD table (user_id was TEXT 'guest') ----
 -- 1) Old rows belong to nobody, so remove them:
 --      DELETE FROM public.clothes;

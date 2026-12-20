@@ -21,7 +21,7 @@ import { useState } from 'react';
 import { SAMPLE_CLOTHES } from '@/lib/sampleClothes';
 import ClothesStrip from '@/components/ClothesStrip';
 import { PeoplePicker, PlanFeatures } from '@/components/PlanParts';
-import { PLANS, billingNote, money, monthlyPrice, openPlans, planById } from '@/lib/plans';
+import { CLOTHES_LIMIT, PLANS, billingNote, money, monthlyPrice, openPlans, planById } from '@/lib/plans';
 
 const PRO_EXTRA = money(Math.round((planById('pro').monthly - planById('basic').monthly) * 100) / 100);
 
@@ -474,7 +474,12 @@ export default function LandingPage() {
               );
             })}
           </div>
-          <p className="mt-8 text-center text-sm text-gray-500">Paying isn&rsquo;t open yet. Until it opens, you can use the app for free.</p>
+          <p className="mt-10 text-center text-base text-gray-700">
+            Not sure yet? Start free with up to {CLOTHES_LIMIT.free} clothes, no card needed.{' '}
+            <Link href="/wardrobe" className="inline-block py-1 font-semibold text-brand-700 underline underline-offset-4">
+              Start free
+            </Link>
+          </p>
         </div>
       </section>
 

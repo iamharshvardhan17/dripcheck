@@ -9,7 +9,8 @@ import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
 import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
-import { money, openPlans, planById, plansFirst } from '@/lib/plans';
+import { billingOpen, useMyPlan } from '@/lib/billing';
+import { hasFinder, money, openPlans, planById, plansFirst } from '@/lib/plans';
 import OutfitBuilder from '@/components/OutfitBuilder';
 import { OutfitRows, outfitItems } from '@/components/OutfitFigure';
 import TryOnModal from '@/components/TryOn';
@@ -93,7 +94,8 @@ export default function OutfitPage() {
     return () => window.removeEventListener('capsul_auth_changed', syncUser);
   }, []);
 
-  const aiActive = aiOn && signedIn;
+  const canFind = hasFinder(useMyPlan());
+  const aiActive = aiOn && signedIn && canFind;
   const wearDays = useWearLog();
   const clothesWithWear = useMemo(() => withLastWorn(clothes, wearDays), [clothes, wearDays]);
 
@@ -151,8 +153,13 @@ export default function OutfitPage() {
     }, 50);
   };
 
-  // Visitors try it on the sample closet; with your own clothes it belongs to Pro
-  const handleFind = () => (signedIn ? plansFirst('find', () => handleGenerate()) : handleGenerate());
+  // Visitors try it on the sample closet; with your own clothes it belongs to Pro.
+  // Until paying opens nobody could unlock it, so people see the plans once and carry on.
+  const handleFind = async () => {
+    if (!signedIn || canFind) handleGenerate();
+    else if (await billingOpen()) openPlans({ reason: 'find' });
+    else plansFirst('find', () => handleGenerate());
+  };
 
   const handleWearOutfit = (outfitId, outfit) => {
     const { clothes: updated } = logWear(outfitItems(outfit).map((item) => item.id));
@@ -425,10 +432,11 @@ export default function OutfitPage() {
               </div>
             )}
 
-            {source === 'rules' && outfits.length > 0 && (
+            {source === 'rules' && !aiActive && outfits.length > 0 && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-brand-50 border border-brand-100">
                 <p className="text-sm text-gray-700">
-                  These are quick matches made without AI. An AI stylist is coming later to Pro, {money(planById('pro').monthly)} a month.
+                  These are quick matches made without AI.{' '}
+                  {aiOn ? 'The AI stylist is part of Pro' : 'An AI stylist is coming soon to Pro'}, {money(planById('pro').monthly)} a month.
                 </p>
                 <button
                   type="button"

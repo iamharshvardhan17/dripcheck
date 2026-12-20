@@ -1,8 +1,17 @@
 /*
- * The three plans, in one place: the homepage and the plans popup both read from here.
- * Paying isn't connected yet, so nobody is charged or locked out. When checkout is added,
- * it starts from the "Choose" button in PlansModal.
+ * The plans, in one place: the homepage and the plans popup both read from here.
+ * Who has which plan is kept in the database (see "Plans" in supabase-schema.sql).
  */
+
+/** How many clothes each plan holds. The database enforces the same numbers. */
+export const CLOTHES_LIMIT = { free: 10, basic: 50, pro: Infinity, family: Infinity };
+export const clothesLimit = (planId) => CLOTHES_LIMIT[planId] ?? CLOTHES_LIMIT.free;
+
+/** Plans that find outfits for you, with or without AI. */
+export const hasFinder = (planId) => planId === 'pro' || planId === 'family';
+
+export const PLAN_NAMES = { free: 'Free', basic: 'Basic', pro: 'Pro', family: 'Family' };
+
 export const PLANS = [
   {
     id: 'basic',
@@ -12,7 +21,7 @@ export const PLANS = [
     people: 1,
     description: 'Keep your clothes in one place and put outfits together yourself.',
     features: [
-      { text: 'Up to 100 clothes saved to your account' },
+      { text: `Up to ${CLOTHES_LIMIT.basic} clothes saved to your account` },
       { text: 'Make your own outfits' },
       { text: 'Try outfits on a mannequin' },
       { text: 'See what you wore each day' },
@@ -43,6 +52,7 @@ export const PLANS = [
     monthly: 29.99,
     yearly: 26.99,
     people: 5,
+    notYet: true, // can't be bought until inviting people is built
     description: 'Pro for the whole family, with one bill.',
     features: [
       { text: 'Everything in Pro for each person' },
