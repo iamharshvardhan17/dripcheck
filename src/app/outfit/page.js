@@ -9,6 +9,7 @@ import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
 import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
+import { money, openPlans, planById, plansFirst } from '@/lib/plans';
 import OutfitBuilder from '@/components/OutfitBuilder';
 import { OutfitRows, outfitItems } from '@/components/OutfitFigure';
 import TryOnModal from '@/components/TryOn';
@@ -149,6 +150,9 @@ export default function OutfitPage() {
       document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 50);
   };
+
+  // Visitors try it on the sample closet; with your own clothes it belongs to Pro
+  const handleFind = () => (signedIn ? plansFirst('find', () => handleGenerate()) : handleGenerate());
 
   const handleWearOutfit = (outfitId, outfit) => {
     const { clothes: updated } = logWear(outfitItems(outfit).map((item) => item.id));
@@ -320,7 +324,7 @@ export default function OutfitPage() {
 
             <button
               type="button"
-              onClick={handleGenerate}
+              onClick={handleFind}
               disabled={!selectedOccasion || isGenerating}
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-sm font-bold text-white transition-all shadow-sm ${
                 !selectedOccasion || isGenerating
@@ -417,6 +421,21 @@ export default function OutfitPage() {
                   className="flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
                 >
                   Sign up free
+                </button>
+              </div>
+            )}
+
+            {source === 'rules' && outfits.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-brand-50 border border-brand-100">
+                <p className="text-sm text-gray-700">
+                  These are quick matches made without AI. An AI stylist is coming later to Pro, {money(planById('pro').monthly)} a month.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openPlans()}
+                  className="flex-shrink-0 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
+                >
+                  See plans
                 </button>
               </div>
             )}

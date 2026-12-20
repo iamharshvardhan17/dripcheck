@@ -146,6 +146,8 @@ export async function fetchClothesFromCloud() {
     const merged = [...localOnly, ...remote].sort(
       (a, b) => new Date(b.dateAdded || 0) - new Date(a.dateAdded || 0)
     );
+    // Signed out while this was loading: don't leave this account's clothes in the visitor copy
+    if (getCurrentUser()?.id !== user.id) return getClothes();
     saveClothes(merged);
     return merged;
   } catch (err) {

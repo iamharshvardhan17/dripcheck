@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Shirt,
   ArrowRight,
@@ -11,7 +12,6 @@ import {
   Sun,
   Heart,
   BarChart3,
-  Check,
   CheckCircle2,
   ShieldCheck,
   Zap,
@@ -20,6 +20,10 @@ import {
 import { useState } from 'react';
 import { SAMPLE_CLOTHES } from '@/lib/sampleClothes';
 import ClothesStrip from '@/components/ClothesStrip';
+import { PeoplePicker, PlanFeatures } from '@/components/PlanParts';
+import { PLANS, billingNote, money, monthlyPrice, openPlans, planById } from '@/lib/plans';
+
+const PRO_EXTRA = money(Math.round((planById('pro').monthly - planById('basic').monthly) * 100) / 100);
 
 // One row of clothes in outfit order: top, bottom, shoes, accessory, outerwear, ethnic, repeat
 const STRIP_ORDER = ['tops', 'bottoms', 'shoes', 'accessories', 'outerwear', 'ethnic'];
@@ -33,7 +37,9 @@ const WARDROBE_STRIP = (() => {
 })();
 
 export default function LandingPage() {
+  const router = useRouter();
   const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'yearly'
+  const [familySize, setFamilySize] = useState(5);
 
   const steps = [
     {
@@ -83,71 +89,6 @@ export default function LandingPage() {
       description: 'Discover your most-worn items, identify hidden gems you neglect, and calculate your true cost-per-wear.',
       icon: BarChart3,
       tag: 'Closet Analytics',
-    },
-  ];
-
-  const tiers = [
-    {
-      id: 'basic',
-      name: 'Basic',
-      monthlyPrice: 4.99,
-      yearlyMonthlyEquivalent: 4.99,
-      yearlyTotal: 59.88,
-      discount: null,
-      description: 'Essential smart closet organization and styling algorithm for personal wardrobes.',
-      highlight: false,
-      features: [
-        'Up to 100 wardrobe items',
-        'Smart color harmony & outfit matching',
-        'Occasion & season contextual filters',
-        'Favorites & custom lookbooks',
-        'Cost-per-wear tracking',
-      ],
-      buttonText: 'Get Started with Basic',
-      buttonStyle: 'bg-white text-gray-800 border border-gray-200 hover:bg-gray-50 hover:border-gray-300',
-    },
-    {
-      id: 'pro',
-      name: 'Pro',
-      badge: 'Most Popular',
-      monthlyPrice: 9.99,
-      yearlyMonthlyEquivalent: 8.99, // 10% off
-      yearlyTotal: 107.89, // 10% off ($9.99 * 12 * 0.90)
-      discount: '10% OFF',
-      description: 'Full AI stylist experience with unlimited items and advanced recommendations.',
-      highlight: true,
-      features: [
-        'Unlimited wardrobe items',
-        'Occasion & color matching',
-        'AI photo tagging & AI stylist',
-        'Weather-based suggestions (coming soon)',
-        'Deep closet analytics & wear frequency',
-        'High-resolution cloud image backups',
-        'Priority feature updates & styling tips',
-      ],
-      buttonText: 'Start Pro Plan',
-      buttonStyle: 'bg-brand-600 text-white hover:bg-brand-700 shadow-md shadow-brand-200 hover:shadow-lg',
-    },
-    {
-      id: 'family',
-      name: 'Family',
-      badge: 'Share with 5 People',
-      monthlyPrice: 29.99,
-      yearlyMonthlyEquivalent: 26.99, // 10% off
-      yearlyTotal: 323.89, // 10% off ($29.99 * 12 * 0.90)
-      discount: '10% OFF',
-      description: 'Shared wardrobe access for up to 5 family members or partners with shared closets.',
-      highlight: false,
-      features: [
-        'Shared access for up to 5 family members',
-        '5 individual private wardrobe profiles',
-        'Shared borrowing & clothing lending tags',
-        'Collaborative family outfit planning',
-        'All Pro styling features for everyone',
-        'Dedicated VIP styling support',
-      ],
-      buttonText: 'Get Family Plan',
-      buttonStyle: 'bg-white text-gray-800 border border-gray-200 hover:bg-gray-50 hover:border-gray-300',
     },
   ];
 
@@ -418,7 +359,7 @@ export default function LandingPage() {
               Simple, Transparent Pricing
             </p>
             <p className="mt-4 text-gray-600 text-base sm:text-lg">
-              Choose the plan that fits your closet size. Save 10% on Pro and Family with yearly billing.
+              Make outfits yourself with Basic, or let Pro find them for you. Save 10% on Pro and Family with yearly billing.
             </p>
 
             {/* Monthly / Yearly Billing Toggle */}
@@ -456,10 +397,8 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch max-w-6xl mx-auto">
-            {tiers.map((tier) => {
-              const isYearly = billingCycle === 'yearly';
-              const price = isYearly ? tier.yearlyMonthlyEquivalent : tier.monthlyPrice;
-              const hasDiscount = isYearly && tier.discount;
+            {PLANS.map((tier) => {
+              const hasDiscount = billingCycle === 'yearly' && tier.yearly < tier.monthly;
 
               return (
                 <div
@@ -485,7 +424,7 @@ export default function LandingPage() {
                         </h3>
                         {hasDiscount && (
                           <span className="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">
-                            {tier.discount}
+                            10% OFF
                           </span>
                         )}
                       </div>
@@ -497,47 +436,45 @@ export default function LandingPage() {
                     <div className="mb-6">
                       <div className="flex items-baseline gap-1">
                         <span className="text-4xl font-extrabold text-gray-900">
-                          ${price.toFixed(2)}
+                          {money(monthlyPrice(tier, billingCycle))}
                         </span>
                         <span className="text-sm text-gray-500">
                           /month
                         </span>
                       </div>
-                      {isYearly && tier.id !== 'basic' ? (
-                        <p className="text-xs text-brand-600 font-semibold mt-1">
-                          Billed annually at ${tier.yearlyTotal.toFixed(2)}/yr (Save 10%)
-                        </p>
-                      ) : isYearly ? (
-                        <p className="text-xs text-gray-400 mt-1">
-                          Billed monthly at $4.99/mo
-                        </p>
-                      ) : (
-                        <p className="text-xs text-gray-400 mt-1">
-                          Billed monthly
-                        </p>
+                      <p className={`text-xs mt-1 ${hasDiscount ? 'text-brand-600 font-semibold' : 'text-gray-500'}`}>
+                        {billingNote(tier, billingCycle)}
+                      </p>
+                      {tier.id === 'pro' && billingCycle === 'monthly' && (
+                        <p className="text-sm font-semibold text-brand-700 mt-2">Only {PRO_EXTRA} more than Basic</p>
                       )}
                     </div>
 
-                    <ul className="space-y-3.5 mb-8">
-                      {tier.features.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-3 text-sm text-gray-600">
-                          <Check className="w-4 h-4 text-brand-600 mt-0.5 flex-shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {tier.id === 'family' && (
+                      <div className="mb-6">
+                        <PeoplePicker plan={tier} cycle={billingCycle} people={familySize} onChange={setFamilySize} />
+                      </div>
+                    )}
+
+                    <PlanFeatures plan={tier} className="space-y-3.5 mb-8" />
                   </div>
 
-                  <Link
-                    href="/dashboard"
-                    className={`w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-center transition-all ${tier.buttonStyle}`}
+                  <button
+                    type="button"
+                    onClick={() => openPlans({ reason: 'chosen', plan: tier.id, cycle: billingCycle, people: familySize, onContinue: () => router.push('/dashboard') })}
+                    className={`w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-center transition-all ${
+                      tier.highlight
+                        ? 'bg-brand-600 text-white hover:bg-brand-700 shadow-md shadow-brand-200 hover:shadow-lg'
+                        : 'bg-white text-gray-800 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                    }`}
                   >
-                    {tier.buttonText}
-                  </Link>
+                    Choose {tier.name}
+                  </button>
                 </div>
               );
             })}
           </div>
+          <p className="mt-8 text-center text-sm text-gray-500">Paying isn&rsquo;t open yet. Until it opens, you can use the app for free.</p>
         </div>
       </section>
 

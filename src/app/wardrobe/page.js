@@ -15,6 +15,7 @@ import {
 import { logWear, syncWearLog, withLastWorn, useWearLog } from '@/lib/wearLog';
 import { CATEGORIES } from '@/lib/constants';
 import { requireAuth } from '@/lib/auth';
+import { plansFirst } from '@/lib/plans';
 import {
   Plus,
   Search,
@@ -85,8 +86,10 @@ export default function WardrobePage() {
 
   const handleOpenAdd = () => {
     if (!requireAuth('signup')) return; // adding your own clothes needs an account
-    setEditingItem(null);
-    setIsModalOpen(true);
+    plansFirst('add', () => {
+      setEditingItem(null);
+      setIsModalOpen(true);
+    });
   };
 
   const handleEditCloth = (cloth) => {

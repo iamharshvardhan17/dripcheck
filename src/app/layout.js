@@ -1,5 +1,6 @@
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import PlansModal from '@/components/PlansModal';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const display = Plus_Jakarta_Sans({
@@ -25,6 +26,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${inter.variable} ${display.variable}`}>
       <body className="font-sans antialiased min-h-screen text-gray-900 bg-[#FFFAF7]">
         {children}
+        <PlansModal />
       </body>
     </html>
   );
