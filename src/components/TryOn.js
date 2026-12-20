@@ -7,7 +7,7 @@ import { dressUp, pieceFor, sampleCut, savePiece } from '@/lib/tryon';
 
 /*
  * "Try it on": a glossy black shop mannequin (woman or man) wearing the real clothes, cut out
- * of their photos. Everything happens on the visitor's device; photos are not sent anywhere.
+ * of their photos. The cutting and dressing run on the visitor's device, not on a server.
  */
 
 const BODY_KEY = 'capsul_tryon_body';
@@ -274,7 +274,7 @@ export default function TryOnModal({ items, onClose }) {
               })}
             </ul>
             <p className="mt-3 text-[11px] text-gray-500">
-              {anyFix ? 'Doesn’t look right? Tap a piece to adjust it. ' : ''}A styling preview, not an exact size fit. Your photos stay on your device.
+              {anyFix ? 'Doesn’t look right? Tap a piece to adjust it. ' : ''}A styling preview, not an exact size fit. The cutting out happens on your device.
             </p>
           </div>
         )}

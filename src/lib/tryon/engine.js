@@ -1,6 +1,6 @@
 /*
  * The heavy part of "Try it on". It runs in a worker (or on the page where workers can't draw).
- * Photos never leave the device: the two small models are downloaded once and run here.
+ * Photos are not uploaded for this: the two small models are downloaded once and run here.
  */
 import { cutPhoto } from './cut';
 import { dressLook } from './dress';
