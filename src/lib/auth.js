@@ -336,5 +336,7 @@ export async function logoutUser() {
   } catch (err) {
     console.warn('Supabase signOut error:', err);
   }
+  // Cut-outs made for "Try it on" are copies of this person's photos: don't leave them behind
+  import('./tryon').then((m) => m.forgetCuts()).catch(() => {});
   setCurrentUser(null);
 }

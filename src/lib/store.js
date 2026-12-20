@@ -203,6 +203,7 @@ export function deleteCloth(id) {
   const updated = getClothes().filter((item) => item.id !== id);
   saveClothes(updated);
   cloud((uid) => supabase.from('clothes').delete().eq('id', id).eq('user_id', uid));
+  import('./tryon').then((m) => m.forgetPiece(id)).catch(() => {}); // its cut-out on this device
   return updated;
 }
 

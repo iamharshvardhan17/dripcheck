@@ -275,6 +275,8 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
     onSave(clothData);
     onClose();
+    // For people who use "Try it on", cut the new photo out now so it is ready later
+    import('@/lib/tryon').then((m) => m.prepare(clothData)).catch(() => {});
   };
 
   if (!isOpen) return null;

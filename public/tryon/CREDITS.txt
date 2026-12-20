@@ -1,0 +1,6 @@
+Everything here runs on the visitor's own device.
+ort/                 ONNX Runtime Web 1.31.1, Microsoft, MIT licence
+models/subject.onnx  U-2-Netp, Xuebin Qin et al., Apache-2.0 (weights stored at 16 bit)
+models/parts.onnx    MediaPipe Selfie Multiclass 256x256, Google, Apache-2.0 (ONNX conversion; weights stored at 8/16 bit)
+body/                Rendered from the MakeHuman base mesh, CC0
+clothes/             Cut out from Unsplash photos, Unsplash License

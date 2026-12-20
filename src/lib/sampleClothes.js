@@ -33,14 +33,14 @@ export const SAMPLE_CLOTHES = [
   item(5, 'White Sweatshirt', 'tops', 'Sweater', 'White', '#FFFFFF', ['casual'], ['winter', 'monsoon'], '1620799140408-edc6dcb6d633', { timesWorn: 5 }),
 
   // Bottoms
-  item(6, 'Ripped Blue Jeans', 'bottoms', 'Jeans', 'Blue', '#3B82F6', ['casual', 'date', 'party'], ['all'], '1541099649105-f69ad21f3246', { favorite: true, timesWorn: 21 }),
+  item(6, 'Dark Blue Jeans', 'bottoms', 'Jeans', 'Navy', '#1E3A5F', ['casual', 'date', 'party'], ['all'], '1624378439575-d8705ad7ae80', { favorite: true, timesWorn: 21 }),
   item(7, 'Blush Pink Joggers', 'bottoms', 'Trousers', 'Pink', '#EC4899', ['casual', 'gym'], ['all'], '1594633312681-425c7b97ccd1', { timesWorn: 9 }),
   item(8, 'Black Flared Skirt', 'bottoms', 'Skirt', 'Black', '#000000', ['party', 'date', 'formal', 'interview'], ['all'], '1583496661160-fb5886a0aaaa', { timesWorn: 6 }),
 
   // Shoes
   item(9, 'White Sneakers', 'shoes', 'Sneakers', 'White', '#FFFFFF', ['casual', 'gym', 'date'], ['all'], '1608231387042-66d1773070a5', { favorite: true, timesWorn: 24 }),
   item(10, 'Printed Stiletto Heels', 'shoes', 'Heels', 'Blue', '#3B82F6', ['party', 'date', 'formal'], ['all'], '1543163521-1bf539c55dd2', { timesWorn: 3 }),
-  item(11, 'Beige Strap Sandals', 'shoes', 'Sandals', 'Beige', '#F5F5DC', ['casual'], ['summer', 'monsoon'], '1603487742131-4160ec999306', { timesWorn: 11 }),
+  item(11, 'Tan Strap Sandals', 'shoes', 'Sandals', 'Brown', '#92400E', ['casual'], ['summer', 'monsoon'], '1741783895531-ccc860eb946a', { timesWorn: 11 }),
 
   // Accessories
   item(12, 'Red Top-Handle Bag', 'accessories', 'Bag', 'Red', '#EF4444', ['party', 'date', 'formal'], ['all'], '1584917865442-de89df76afd3', { timesWorn: 4 }),
@@ -50,10 +50,10 @@ export const SAMPLE_CLOTHES = [
   // Outerwear
   item(15, 'Denim Jacket', 'outerwear', 'Jacket', 'Blue', '#1E3A5F', ['casual', 'date'], ['winter', 'monsoon'], '1611312449408-fcece27cdbb7', { timesWorn: 8 }),
   item(16, 'Rust Bomber Jacket', 'outerwear', 'Jacket', 'Orange', '#F97316', ['casual', 'party'], ['winter'], '1591047139829-d91aecb6caea', { timesWorn: 3 }),
-  item(17, 'Blue Check Blazer', 'outerwear', 'Blazer', 'Navy', '#1E3A5F', ['formal', 'interview'], ['winter', 'all'], '1594938298603-c8148c4dae35', { timesWorn: 2 }),
+  item(17, 'Navy Blazer', 'outerwear', 'Blazer', 'Navy', '#1E3A5F', ['formal', 'interview'], ['winter', 'all'], '1667283831517-5b747b3c17c8', { timesWorn: 2 }),
 
   // Ethnic / Traditional
   item(18, 'Purple Silk Saree', 'ethnic', 'Saree', 'Purple', '#A855F7', ['wedding', 'party'], ['all'], '1610030469983-98e550d6193c', { favorite: true, timesWorn: 2 }),
-  item(19, 'Ivory Anarkali Suit', 'ethnic', 'Salwar Suit', 'Cream', '#FFFDD0', ['wedding', 'party', 'formal'], ['all'], '1583391733956-3750e0ff4e8b', { timesWorn: 1 }),
-  item(20, 'Green Printed Kurta', 'ethnic', 'Kurta', 'Green', '#22C55E', ['casual', 'wedding', 'formal'], ['summer', 'monsoon'], '1597983073493-88cd35cf93b0', { timesWorn: 6 }),
+  item(19, 'Gold Anarkali Suit', 'ethnic', 'Salwar Suit', 'Beige', '#F5F5DC', ['wedding', 'party', 'formal'], ['all'], '1571908599407-cdb918ed83bf', { timesWorn: 1 }),
+  item(20, 'Maroon Kurta', 'ethnic', 'Kurta', 'Maroon', '#800000', ['casual', 'wedding', 'formal'], ['summer', 'monsoon'], '1628250521470-28c1fc54616c', { timesWorn: 6 }),
 ];
