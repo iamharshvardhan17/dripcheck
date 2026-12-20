@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { getClothes, fetchClothesFromCloud } from '@/lib/store';
@@ -11,6 +11,7 @@ import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
 import OutfitBuilder from '@/components/OutfitBuilder';
 import { OutfitRows, outfitItems } from '@/components/OutfitFigure';
+import TryOnModal from '@/components/TryOn';
 import {
   Sparkles,
   Check,
@@ -26,6 +27,7 @@ import {
   Dumbbell,
   Gem,
   Target,
+  PersonStanding,
 } from 'lucide-react';
 
 const OCCASION_ICONS = {
@@ -44,6 +46,8 @@ export default function OutfitPage() {
   const [selectedSeason, setSelectedSeason] = useState('all');
   const [isGenerating, setIsGenerating] = useState(false);
   const [outfits, setOutfits] = useState([]);
+  const [tryItems, setTryItems] = useState(null);
+  const closeTry = useCallback(() => setTryItems(null), []);
   const [hasGenerated, setHasGenerated] = useState(false);
   const [wornOutfits, setWornOutfits] = useState({});
   const [aiOn, setAiOn] = useState(false);
@@ -485,6 +489,16 @@ export default function OutfitPage() {
                         </div>
                       </div>
 
+                      {/* See it on a mannequin */}
+                      <button
+                        type="button"
+                        onClick={() => setTryItems(outfitItems(outfit))}
+                        className="w-full mb-2 py-3 rounded-xl text-xs font-bold text-gray-800 border border-gray-200 hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
+                      >
+                        <PersonStanding className="w-4 h-4" />
+                        <span>Try it on</span>
+                      </button>
+
                       {/* Wear This Action */}
                       <button
                         type="button"
@@ -518,6 +532,7 @@ export default function OutfitPage() {
         </>
         )}
       </main>
+      <TryOnModal items={tryItems} onClose={closeTry} />
     </div>
   );
 }

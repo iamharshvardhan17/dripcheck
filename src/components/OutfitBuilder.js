@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
@@ -16,10 +16,12 @@ import {
   Pencil,
   Trash2,
   Plus,
+  PersonStanding,
 } from 'lucide-react';
 import { getLooks, saveLook, deleteLook } from '@/lib/looks';
 import { useWearLog, dayKey, dayLabel } from '@/lib/wearLog';
 import OutfitFigure, { Thumb } from './OutfitFigure';
+import TryOnModal from './TryOn';
 
 // The order people usually dress in; also the order the tabs appear.
 const SLOTS = [
@@ -43,6 +45,8 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
   const [query, setQuery] = useState('');
   const [looks, setLooks] = useState([]);
   const [notice, setNotice] = useState('');
+  const [tryItems, setTryItems] = useState(null);
+  const closeTry = useCallback(() => setTryItems(null), []);
   const days = useWearLog();
 
   const byId = useMemo(() => new Map(clothes.map((c) => [String(c.id), c])), [clothes]);
@@ -160,7 +164,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
   }
 
   return (
-    <div className={pickedItems.length > 0 ? 'pb-72 md:pb-52' : ''}>
+    <div className={pickedItems.length > 0 ? 'pb-80 md:pb-52' : ''}>
       <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm">
         {/* Search across everything */}
         <div className="relative mb-4">
@@ -298,6 +302,14 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                       )}
                       <button
                         type="button"
+                        onClick={() => setTryItems(items)}
+                        aria-label="Try this look on"
+                        className="p-2 rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50"
+                      >
+                        <PersonStanding className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => loadLook(look)}
                         aria-label="Edit this look"
                         className="p-2 rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50"
@@ -353,6 +365,14 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
             <div className="mt-auto pt-3 flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
+                onClick={() => setTryItems(pickedItems)}
+                className="sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800"
+              >
+                <PersonStanding className="w-3.5 h-3.5" />
+                Try it on
+              </button>
+              <button
+                type="button"
                 onClick={handleSave}
                 disabled={alreadySaved}
                 className="sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-gray-800 border border-gray-200 hover:bg-gray-50 disabled:text-emerald-700 disabled:bg-emerald-50 disabled:border-emerald-100 disabled:hover:bg-emerald-50"
@@ -373,6 +393,8 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
           </div>
         </div>
       </div>
+
+      <TryOnModal items={tryItems} onClose={closeTry} />
     </div>
   );
 }
