@@ -3,6 +3,7 @@ import './globals.css';
 import LegalLinks from '@/components/LegalLinks';
 import Notice from '@/components/Notice';
 import PlansModal from '@/components/PlansModal';
+import VisitCounter from '@/components/VisitCounter';
 import { SITE } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -38,6 +39,7 @@ export default function RootLayout({ children }) {
         <LegalLinks />
         <PlansModal />
         <Notice />
+        <VisitCounter />
       </body>
     </html>
   );

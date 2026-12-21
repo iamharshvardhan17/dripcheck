@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       short={[
         'We save what the app needs: your account details, your clothes and what you wore.',
-        'We don’t sell your data, show ads or use tracking tools.',
+        'We don’t sell your data, show ads or follow you on other websites. We only count visits, without cookies.',
         '“Try it on” works on your own device. Your photos are not sent anywhere for it.',
       ]}
     >
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
 
       <Section title="Cookies and tracking">
         <p>
-          We don’t use advertising or tracking cookies, and we have no analytics tools. The app uses your browser’s storage only for the things listed above and to remember small choices. Google and Dodo Payments may use their own cookies on their own pages.
+          We don’t use advertising or tracking cookies. To see how many people visit, we use Vercel Web Analytics. It counts which pages are opened, the website you came from, your country, and your type of device and browser. It doesn’t use cookies, and we see totals, not who you are. The app uses your browser’s storage only for the things listed above and to remember small choices. Google and Dodo Payments may use their own cookies on their own pages.
         </p>
       </Section>
 
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         <List
           items={[
             <><B>Supabase</B> keeps the accounts and the database.</>,
-            <><B>Vercel</B> hosts the website. Like most hosts, it can record basic details such as your IP address and browser.</>,
+            <><B>Vercel</B> hosts the website and counts visits. Like most hosts, it can record basic details such as your IP address and browser.</>,
             <><B>Google</B> signs you in, if you choose “Continue with Google”.</>,
             <><B>Dodo Payments</B> sells our paid plans. We give it your name, email and account number when you go to pay. It collects your card and billing details itself and keeps its own payment records.</>,
             <><B>Unsplash</B> supplies the sample photos on our pages. Your browser loads these from it, so it can see your IP address.</>,
