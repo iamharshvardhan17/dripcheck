@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
-import { billingOpen, getMyPlan, openBillingPortal, startCheckout, useMyPlan } from '@/lib/billing';
+import { billingOpen, getMyPlan, openBillingPortal, paymentProblem, startCheckout, syncPayment, useMyPlan } from '@/lib/billing';
 import { CLOTHES_LIMIT, PLANS, PLAN_NAMES, billingNote, clothesLimit, money, monthlyPrice, planById } from '@/lib/plans';
+import { useDialog } from '@/lib/useDialog';
 import { PeoplePicker, PlanFeatures } from './PlanParts';
 
 const WANTED = 'capsul_wanted_plan'; // what they picked before signing in
@@ -40,7 +41,8 @@ export default function PlansModal() {
   const [cycle, setCycle] = useState('monthly');
   const [people, setPeople] = useState(5);
   const [chosen, setChosen] = useState(false);
-  const [canPay, setCanPay] = useState(false);
+  const [canPay, setCanPay] = useState(null); // null until we know
+  const [problem, setProblem] = useState(false); // the last renewal couldn't be charged
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [payment, setPayment] = useState(null); // after paying: 'checking' | 'done' | 'slow' | 'failed'
@@ -48,6 +50,7 @@ export default function PlansModal() {
   const router = useRouter();
   const mine = useMyPlan() || 'free';
   const open = Boolean(request);
+  const box = useDialog(open, () => setRequest(null));
 
   useEffect(() => {
     const onOpen = ({ detail }) => {
@@ -60,6 +63,7 @@ export default function PlansModal() {
       setBusy(false);
       setRequest(detail);
       billingOpen().then(setCanPay);
+      paymentProblem().then(setProblem).catch(() => {});
     };
     // Signed in after picking a plan: carry on where they were
     const onAuth = () => {
@@ -70,11 +74,15 @@ export default function PlansModal() {
     };
     // Coming back with the browser's Back button can show the old page: free the button again
     const onShow = () => setBusy(false);
+    // Something didn't fit any more, e.g. after adding clothes on another phone
+    const onFull = () => onOpen({ detail: { reason: 'limit', plan: 'pro', cycle: 'monthly', people: 5 } });
     window.addEventListener('capsul_open_plans', onOpen);
+    window.addEventListener('capsul_plan_full', onFull);
     window.addEventListener('capsul_auth_changed', onAuth);
     window.addEventListener('pageshow', onShow);
     return () => {
       window.removeEventListener('capsul_open_plans', onOpen);
+      window.removeEventListener('capsul_plan_full', onFull);
       window.removeEventListener('capsul_auth_changed', onAuth);
       window.removeEventListener('pageshow', onShow);
     };
@@ -86,8 +94,10 @@ export default function PlansModal() {
     const paid = url.searchParams.get('paid');
     if (!paid) return;
     const failed = url.searchParams.get('status') === 'failed';
+    const subscription = url.searchParams.get('subscription_id');
     window.history.replaceState(null, '', url.pathname);
     setPlanId(planById(paid).id);
+    if (url.searchParams.get('cycle') === 'yearly') setCycle('yearly');
     setPayment(failed ? 'failed' : 'checking');
     setRequest({ reason: 'paid' });
     if (failed) return;
@@ -98,25 +108,21 @@ export default function PlansModal() {
           setPayment('done');
           return;
         }
+        if (subscription && i % 3 === 0) await syncPayment(subscription);
         await wait(2500);
       }
       setPayment('slow');
     })();
   }, []);
 
+  // A slow payment: keep looking, also after the popup was closed
   useEffect(() => {
-    if (!open) return undefined;
-    const opener = document.activeElement;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e) => e.key === 'Escape' && setRequest(null);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-      opener?.focus?.({ preventScroll: true });
-    };
-  }, [open]);
+    if (payment !== 'slow') return undefined;
+    const timer = setInterval(async () => {
+      if ((await getMyPlan({ fresh: true })) === planId) setPayment('done');
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [payment, planId]);
 
   useEffect(() => {
     if (open) closeRef.current?.focus({ preventScroll: true });
@@ -163,26 +169,37 @@ export default function PlansModal() {
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-gray-900/50 animate-fade-in" onClick={close} aria-hidden="true" />
       <div
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="plans-title"
-        className="relative w-full sm:max-w-md max-h-[94vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-in"
+        className="relative w-full sm:max-w-md outline-none max-h-[94dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-in"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="plans-title" className="pt-1 text-lg font-bold text-gray-900">
             {payment ? PAYMENT[payment].title(plan.name) : chosen ? (mine === plan.id ? `Your plan: ${plan.name}` : `You picked ${plan.name}`) : intro.title}
           </h2>
-          <button ref={closeRef} type="button" onClick={close} aria-label="Close" className="p-2 -mr-2 rounded-full text-gray-500 hover:text-gray-900 hover:bg-gray-100">
+          <button ref={closeRef} type="button" onClick={close} aria-label="Close" className="p-3 -mr-2 -mt-1 rounded-full text-gray-500 hover:text-gray-900 hover:bg-gray-100">
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {problem && !payment && (
+          <div className="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
+            <p>Your last payment didn&rsquo;t go through. Update your card to keep your plan.</p>
+            <button type="button" disabled={busy} onClick={() => go(openBillingPortal)} className="mt-3 h-11 px-5 rounded-full bg-amber-900 text-white text-sm font-semibold disabled:opacity-60">
+              {busy ? 'Opening...' : 'Fix payment'}
+            </button>
+          </div>
+        )}
 
         {payment ? (
           <div>
             <p role="status" className="mt-2 flex items-start gap-2 text-sm text-gray-700">
               {payment === 'checking' && <Loader2 className="w-5 h-5 flex-shrink-0 text-brand-600 animate-spin" aria-hidden="true" />}
               {payment === 'done' && <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600" aria-hidden="true" />}
-              {(payment === 'failed' || payment === 'slow') && <AlertCircle className="w-5 h-5 flex-shrink-0 text-amber-600" aria-hidden="true" />}
+              {(payment === 'failed' || payment === 'slow') && <AlertCircle className="w-5 h-5 flex-shrink-0 text-amber-700" aria-hidden="true" />}
               {PAYMENT[payment].text}
             </p>
             {payment === 'done' && <PlanFeatures plan={plan} className="mt-4 space-y-2" />}
@@ -210,13 +227,20 @@ export default function PlansModal() {
             </div>
             {mine === plan.id ? (
               <>
-                <p className="mt-4 text-sm text-gray-700">This is the plan you have now.</p>
+                <p className="mt-4 text-sm text-gray-700">
+                  This is the plan you have now.{canPay && plan.id === 'pro' && ' You can switch between monthly and yearly, or cancel, on the next page.'}
+                </p>
                 {canPay && (
                   <button type="button" disabled={busy} onClick={() => go(openBillingPortal)} className={MAIN_BUTTON}>
                     {busy ? 'Opening...' : 'Manage or cancel'}
                   </button>
                 )}
               </>
+            ) : canPay === null ? (
+              <p role="status" className="mt-4 h-12 flex items-center justify-center gap-2 text-sm text-gray-700">
+                <Loader2 className="w-5 h-5 text-brand-600 animate-spin" aria-hidden="true" />
+                One moment
+              </p>
             ) : canPay && !plan.notYet ? (
               <>
                 <p className="mt-4 text-sm text-gray-700">
@@ -279,7 +303,7 @@ export default function PlansModal() {
                       <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-sm font-bold text-gray-900">{p.name}</span>
                         {p.id === mine && <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold">Your plan</span>}
-                        {p.badge && <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[11px] font-semibold">{p.badge}</span>}
+                        {p.notYet ? <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-semibold">Coming soon</span> : p.badge && <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[11px] font-semibold">{p.badge}</span>}
                       </span>
                       <span className="text-right whitespace-nowrap">
                         <span className="text-sm font-bold text-gray-900">{money(monthlyPrice(p, cycle))}</span>
@@ -299,7 +323,7 @@ export default function PlansModal() {
             </div>
 
             <button type="button" onClick={() => setChosen(true)} className="mt-4 w-full h-12 rounded-full bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700">
-              {mine === plan.id ? `See my ${plan.name} plan` : `Choose ${plan.name} for ${price}`}
+              {mine === plan.id ? 'See my plan' : `Choose ${plan.name} for ${price}`}
             </button>
             {request.onContinue && (
               <button type="button" onClick={carryOn} className="mt-2 w-full h-11 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-50">

@@ -12,7 +12,7 @@ const KINDS = {
   sneakers: ['09'], 'formal shoes': ['09'], loafers: ['09'], flats: ['09'], boots: ['09'], sandals: ['11'], heels: ['10'],
   bag: ['13', { tilt: -28 }],
   jacket: ['16'], windbreaker: ['16'], cardigan: ['16'], blazer: ['17'], coat: ['17'],
-  kurta: ['20', { worn: true }], sherwani: ['20', { worn: true }], saree: ['18', { worn: true }], lehenga: ['19', { worn: true }], 'salwar suit': ['19', { worn: true }],
+  kurta: ['20', { worn: true }], sherwani: ['20', { worn: true }], saree: ['18', { worn: true }], lehenga: ['19', { worn: true }], dress: ['19', { worn: true }], 'salwar suit': ['19', { worn: true }],
 };
 const FIRST = { tops: 't-shirt', bottoms: 'trousers', shoes: 'sneakers', outerwear: 'jacket', ethnic: 'kurta' };
 

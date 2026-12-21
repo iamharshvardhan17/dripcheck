@@ -1,10 +1,10 @@
 export const CATEGORIES = [
-  { value: 'tops', label: 'Tops', icon: 'Shirt' },
-  { value: 'bottoms', label: 'Bottoms', icon: 'GitCommitHorizontal' },
-  { value: 'shoes', label: 'Shoes', icon: 'Footprints' },
-  { value: 'accessories', label: 'Accessories', icon: 'Watch' },
-  { value: 'outerwear', label: 'Outerwear', icon: 'CloudSnow' },
-  { value: 'ethnic', label: 'Ethnic / Traditional', icon: 'Sparkles' },
+  { value: 'tops', label: 'Tops' },
+  { value: 'bottoms', label: 'Bottoms' },
+  { value: 'shoes', label: 'Shoes' },
+  { value: 'accessories', label: 'Accessories' },
+  { value: 'outerwear', label: 'Outerwear' },
+  { value: 'ethnic', label: 'Traditional & dresses' },
 ];
 
 export const SUBCATEGORIES = {
@@ -13,7 +13,7 @@ export const SUBCATEGORIES = {
   shoes: ['Sneakers', 'Formal Shoes', 'Sandals', 'Boots', 'Heels', 'Flats', 'Loafers'],
   accessories: ['Watch', 'Belt', 'Sunglasses', 'Bag', 'Jewelry', 'Scarf', 'Tie'],
   outerwear: ['Jacket', 'Blazer', 'Coat', 'Cardigan', 'Windbreaker'],
-  ethnic: ['Kurta', 'Saree', 'Lehenga', 'Sherwani', 'Salwar Suit'],
+  ethnic: ['Kurta', 'Saree', 'Lehenga', 'Sherwani', 'Salwar Suit', 'Dress'],
 };
 
 export const OCCASIONS = [

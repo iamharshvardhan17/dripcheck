@@ -14,7 +14,6 @@ import {
   Sparkles,
   Layers,
   Check,
-  X,
   Wand2,
 } from 'lucide-react';
 
@@ -53,7 +52,7 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
         ) : (
           <div
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center shadow-sm border border-black/10 transition-transform group-hover:scale-105"
-            style={{ backgroundColor: cloth.color || '#dc4a35' }}
+            style={{ backgroundColor: cloth.color || '#c9412f' }}
           >
             <CategoryIcon className="w-10 h-10 sm:w-12 sm:h-12 text-white drop-shadow-md" />
           </div>
@@ -65,12 +64,18 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
           </span>
         )}
 
+        {cloth._full && (
+          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-semibold">
+            Only on this phone
+          </span>
+        )}
+
         {/* Favorite Floating Button */}
         <button
           type="button"
           onClick={() => onFavorite && onFavorite(cloth.id)}
           aria-label={cloth.favorite ? 'Remove from favorites' : 'Add to favorites'}
-          className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 backdrop-blur-sm shadow-sm hover:bg-white hover:scale-110 active:scale-95 transition-all text-gray-400"
+          className="absolute top-1.5 right-1.5 p-3 rounded-full bg-white/90 backdrop-blur-sm shadow-sm hover:bg-white hover:scale-110 active:scale-95 transition-all text-gray-500"
         >
           <Heart
             className={`w-4 h-4 transition-colors ${
@@ -84,7 +89,7 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
         {/* Color Dot & Category Pill */}
         <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm text-xs font-medium text-gray-700">
           <span
-            className="w-3 h-3 rounded-full border border-gray-300 flex-shrink-0 shadow-xs"
+            className="w-3 h-3 rounded-full border border-gray-300 flex-shrink-0 shadow-sm"
             style={{ backgroundColor: cloth.color }}
             title={cloth.colorName || cloth.color}
           />
@@ -131,59 +136,53 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
           </div>
         </div>
 
-        {/* Actions Bottom Row */}
-        <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-gray-500 text-xs">
-          {/* Wear count + last worn; tap to log it as worn today (once per day) */}
+        <div className="pt-2 border-t border-gray-100 text-xs">
+          {/* Tap to log it as worn today (once per day) */}
           {cloth.lastWornDays === 0 ? (
-            <span
-              title="Worn today"
-              className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700"
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span className="font-semibold">{cloth.timesWorn || 0}</span>
-              <span className="text-[11px]">Today</span>
-            </span>
+            <p className="flex items-center justify-center gap-1.5 h-10 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">
+              <Check className="w-4 h-4" /> Worn today
+            </p>
           ) : (
             <button
               type="button"
               onClick={() => onWear && onWear(cloth.id)}
-              title={`${lastWornText(cloth.lastWornDays)}. Tap to log as worn today`}
-              aria-label={`Wearing ${cloth.name} today. ${lastWornText(cloth.lastWornDays)}`}
-              className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-brand-50 hover:text-brand-700 text-gray-600 transition-colors min-w-0"
+              aria-label={`Wear ${cloth.name} today. ${lastWornText(cloth.lastWornDays)}`}
+              className="w-full h-10 rounded-lg bg-gray-50 hover:bg-brand-50 hover:text-brand-700 text-gray-800 font-semibold flex items-center justify-center gap-1.5"
             >
-              <Shirt className="w-3.5 h-3.5 text-brand-600 flex-shrink-0" />
-              <span className="font-semibold text-gray-800">{cloth.timesWorn || 0}</span>
-              <span className="text-[11px] text-gray-400 truncate">
-                {cloth.lastWornDays === undefined ? 'worn' : cloth.lastWornDays === 1 ? 'Yesterday' : `${cloth.lastWornDays}d ago`}
-              </span>
+              <Shirt className="w-4 h-4 text-brand-600" /> Wear today
             </button>
           )}
+          <p className="mt-1.5 text-center text-[11px] text-gray-500 truncate">
+            {cloth.timesWorn ? `Worn ${cloth.timesWorn} ${cloth.timesWorn === 1 ? 'time' : 'times'}` : 'Not worn yet'}
+            {cloth.lastWornDays > 0 && ` · ${cloth.lastWornDays === 1 ? 'yesterday' : `${cloth.lastWornDays} days ago`}`}
+          </p>
 
-          {/* Make outfit, Edit & Delete Buttons */}
-          <div className="flex items-center gap-1">
+          <div className="mt-1 grid grid-cols-3 text-gray-500">
             <Link
               href={`/outfit?build=${encodeURIComponent(cloth.id)}`}
               title="Make an outfit with this"
               aria-label={`Make an outfit with ${cloth.name}`}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+              className="h-11 rounded-lg flex items-center justify-center hover:text-brand-600 hover:bg-brand-50"
             >
-              <Wand2 className="w-3.5 h-3.5" />
+              <Wand2 className="w-4 h-4" />
             </Link>
             <button
               type="button"
               onClick={() => onEdit && onEdit(cloth)}
-              title="Edit item"
-              className="p-1.5 rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+              title="Edit"
+              aria-label={`Edit ${cloth.name}`}
+              className="h-11 rounded-lg flex items-center justify-center hover:text-brand-600 hover:bg-brand-50"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setShowConfirmDelete(true)}
-              title="Delete item"
-              className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              title="Delete"
+              aria-label={`Delete ${cloth.name}`}
+              className="h-11 rounded-lg flex items-center justify-center hover:text-rose-600 hover:bg-rose-50"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -199,20 +198,20 @@ export default function ClothCard({ cloth, onEdit, onDelete, onFavorite, onWear 
             Delete this item?
           </p>
           <p className="text-[11px] text-gray-500 mb-4 px-2">
-            This action cannot be undone.
+            You can’t get it back.
           </p>
           <div className="flex items-center gap-2 w-full justify-center">
             <button
               type="button"
               onClick={() => setShowConfirmDelete(false)}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="px-4 h-11 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleDelete}
-              className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700 transition-colors shadow-sm"
+              className="px-4 h-11 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700 transition-colors shadow-sm"
             >
               Delete
             </button>

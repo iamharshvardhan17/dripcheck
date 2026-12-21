@@ -10,12 +10,14 @@ export default function LoginPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (getCurrentUser()) {
-      router.replace('/dashboard');
-      return;
-    }
-    const t = setTimeout(() => openAuthModal('login'), 50);
-    return () => clearTimeout(t);
+    const enter = () => getCurrentUser() && router.replace('/dashboard');
+    enter();
+    const t = setTimeout(() => !getCurrentUser() && openAuthModal('login'), 50);
+    window.addEventListener('capsul_auth_changed', enter);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('capsul_auth_changed', enter);
+    };
   }, [router]);
 
   return (

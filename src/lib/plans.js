@@ -55,8 +55,8 @@ export const PLANS = [
     notYet: true, // can't be bought until inviting people is built
     description: 'Pro for the whole family, with one bill.',
     features: [
-      { text: 'Everything in Pro for each person' },
-      { text: 'A private wardrobe for each person' },
+      { text: 'Everything in Pro for each person', soon: true },
+      { text: 'A private wardrobe for each person', soon: true },
       { text: 'Invite 2 to 5 people to your plan', soon: true },
     ],
   },

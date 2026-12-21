@@ -7,6 +7,27 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ];
 
+// What pages may load, so a bad script has nowhere to send anything. The dev server needs more, so
+// this is for real builds only. 'wasm-unsafe-eval' and data: are for "Try it on".
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://edhyaeulpflazycfgpdq.supabase.co';
+if (process.env.NODE_ENV === 'production') {
+  securityHeaders.push({
+    key: 'Content-Security-Policy',
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+      "style-src 'self' 'unsafe-inline'",
+      `img-src 'self' data: blob: https: ${supabase}`,
+      `connect-src 'self' data: blob: ${supabase} ${supabase.replace(/^http/, 'ws')} https://images.unsplash.com`,
+      "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join('; '),
+  });
+}
+
 const nextConfig = {
   poweredByHeader: false,
   async headers() {

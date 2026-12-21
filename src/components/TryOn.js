@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Loader2, Minus, Plus, SlidersHorizontal, Undo2, X } from 'lucide-react';
+import { useDialog } from '@/lib/useDialog';
 import { Thumb } from './OutfitFigure';
 import { dressUp, pieceFor, sampleCut, savePiece } from '@/lib/tryon';
 
@@ -57,11 +58,13 @@ function useLook(body, items) {
           continue;
         }
         if (live && item.imageUrl) setStatus(photos.length > 1 ? `Cutting out your clothes… ${photos.indexOf(item) + 1} of ${photos.length}` : 'Cutting out your clothes…');
+        const slow = setTimeout(() => live && setStatus('First time: downloading about 12 MB…'), 5000);
         try {
           found[item.id] = await pieceFor(item);
-        } catch {
-          found[item.id] = { cut: null, adjust: {}, taps: [], failed: true };
+        } catch (e) {
+          found[item.id] = { cut: null, adjust: {}, taps: [], failed: true, old: /simd/i.test(e?.message) };
         }
+        clearTimeout(slow);
         if (!live) return;
       }
       if (live) setPieces(found);
@@ -109,6 +112,7 @@ export default function TryOnModal({ items, onClose }) {
   const [fixing, setFixing] = useState(null);
   const closeRef = useRef(null);
   const open = Array.isArray(items) && items.length > 0;
+  const boxRef = useDialog(open && ready, onClose);
   const { pieces, look, status, retry, update } = useLook(open && ready ? body : null, open && ready && body ? items : null);
 
   useEffect(() => {
@@ -116,15 +120,13 @@ export default function TryOnModal({ items, onClose }) {
     setBody(readBodyChoice());
     setFixing(null);
     setReady(true);
-    const opener = document.activeElement;
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // The phone's Back button closes this sheet instead of leaving the page and losing the outfit
+    window.history.pushState({ ...window.history.state, tryon: 1 }, '');
+    const onBack = () => onClose();
+    window.addEventListener('popstate', onBack);
     return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-      opener?.focus?.({ preventScroll: true });
+      window.removeEventListener('popstate', onBack);
+      if (window.history.state?.tryon) window.history.back();
     };
   }, [open, onClose]);
 
@@ -142,6 +144,7 @@ export default function TryOnModal({ items, onClose }) {
   };
 
   const failed = status === 'failed' || (pieces && items.some((i) => pieces[i.id]?.failed));
+  const tooOld = pieces && items.some((i) => pieces[i.id]?.old); // no use trying again on this phone
   const similar = look ? items.filter((i) => i.imageUrl && look.standIns[i.id] && !pieces?.[i.id]?.failed && pieces?.[i.id]?.adjust?.show !== 'similar') : [];
   const anyFix = items.some(canFix);
   const names = (list) => list.map((i) => i.name).join(', ');
@@ -150,10 +153,12 @@ export default function TryOnModal({ items, onClose }) {
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-gray-900/50 animate-fade-in" onClick={onClose} aria-hidden="true" />
       <div
+        ref={boxRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tryon-title"
-        className="relative w-full sm:max-w-md max-h-[94vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-in"
+        className="relative w-full sm:max-w-md outline-none max-h-[94dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-in"
       >
         <div className="flex items-center justify-between gap-3 mb-3">
           {fixing && (
@@ -162,7 +167,7 @@ export default function TryOnModal({ items, onClose }) {
             </button>
           )}
           <h2 id="tryon-title" className="flex-1 min-w-0 truncate text-base font-bold text-gray-900">
-            {fixing ? `Adjust ${fixing.name}` : body ? 'How it looks on you' : 'Show your outfit on'}
+            {fixing ? `Adjust ${fixing.name}` : body ? 'Your outfit' : 'Show your outfit on'}
           </h2>
           <button
             ref={closeRef}
@@ -237,7 +242,8 @@ export default function TryOnModal({ items, onClose }) {
               )}
             </div>
 
-            {failed && (
+            {tooOld && <p className="mt-3 text-xs text-gray-600">This phone is too old to cut out photos, so similar pieces are shown.</p>}
+            {failed && !tooOld && (
               <p role="alert" className="mt-3 text-xs text-gray-600">
                 {status === 'failed' ? 'We couldn’t dress the mannequin.' : 'We couldn’t cut out every photo, so a similar piece in its colour is shown.'} Check your internet and{' '}
                 <button type="button" onClick={retry} className="font-semibold text-brand-600 underline">try again</button>.
@@ -248,6 +254,7 @@ export default function TryOnModal({ items, onClose }) {
                 {names(similar)}: shown as a similar piece in {similar.length > 1 ? 'their' : 'its'} colour. A photo of the whole piece laid flat, hung up or worn works best.
               </p>
             )}
+            {look?.standIns._trousers && <p className="mt-3 text-xs text-gray-600">The trousers are only an example.</p>}
             {look?.missing.length > 0 && <p className="mt-3 text-xs text-gray-600">Not visible with this outfit: {names(look.missing)}.</p>}
 
             <ul className="mt-4 flex flex-wrap gap-2">

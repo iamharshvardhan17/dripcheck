@@ -1,6 +1,9 @@
 // Server-only: Dodo Payments. Everything stays off until all the keys below are set in Vercel.
 import { createHmac, timingSafeEqual } from 'crypto';
 
+// These would charge again, so such a person changes their plan instead of starting a second one
+export const STILL_PAYING = ['active', 'past_due', 'on_hold', 'paused'];
+
 const env = (name) => (process.env[name] || '').trim();
 
 // Family isn't sold yet: inviting people to a plan has to be built first
@@ -21,6 +24,15 @@ export function billingReady() {
   ].every((name) => env(name));
 }
 
+/**
+ * True when people may pay. With test keys anyone could get a plan with a made-up card, so on
+ * Vercel paying stays closed until live keys are in (set DODO_ALLOW_TEST=1 to try it there).
+ */
+export function paymentsOpen() {
+  const live = env('DODO_PAYMENTS_API_KEY').startsWith('dodo_live_');
+  return billingReady() && (live || !process.env.VERCEL_ENV || env('DODO_ALLOW_TEST') === '1');
+}
+
 /** The product to sell for a plan. Basic has no yearly price, so it is always monthly. */
 export function productFor(plan, cycle) {
   const want = plan === 'basic' ? 'monthly' : cycle;
@@ -30,11 +42,11 @@ export function productFor(plan, cycle) {
 export const planForProduct = (id) => products()[id]?.plan || null;
 
 /** Calls Dodo. The key itself says whether this is test mode or live mode. */
-export async function dodo(path, body) {
+export async function dodo(path, body, method = body ? 'POST' : 'GET') {
   const key = env('DODO_PAYMENTS_API_KEY');
   const base = key.startsWith('dodo_live_') ? 'https://live.dodopayments.com' : 'https://test.dodopayments.com';
   const res = await fetch(base + path, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
     cache: 'no-store',
@@ -50,6 +62,15 @@ export async function portalUrl(customerId, returnUrl) {
   const { link } = await dodo(`/customers/${encodeURIComponent(customerId)}/customer-portal/session?${query}`, {});
   return link;
 }
+
+/** Every subscription of this person that would charge again. The id is in the metadata set at checkout. */
+export async function payingNow(userId) {
+  const { items } = await dodo(`/subscriptions?${new URLSearchParams({ q: userId, page_size: 100 })}`);
+  return items.filter((s) => s.metadata?.user_id === userId && STILL_PAYING.includes(s.status));
+}
+
+/** Stops a subscription now, so nothing more is charged. */
+export const cancelNow = (id) => dodo(`/subscriptions/${encodeURIComponent(id)}`, { status: 'cancelled' }, 'PATCH');
 
 /** True when the message really came from Dodo (Standard Webhooks signature, at most 5 minutes old). */
 export function validSignature(headers, rawBody) {

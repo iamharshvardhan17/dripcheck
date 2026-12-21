@@ -204,7 +204,7 @@ export default function ClothesStrip({ items }) {
                   />
                 </div>
                 <p className="mt-2 text-xs font-medium text-gray-700 truncate">{item.name}</p>
-                <p className="text-[11px] text-gray-400 capitalize">{item.subcategory}</p>
+                <p className="text-[11px] text-gray-500 capitalize">{item.subcategory}</p>
               </li>
             ))}
           </ul>

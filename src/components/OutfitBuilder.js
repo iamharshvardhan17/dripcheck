@@ -18,7 +18,7 @@ import {
   Plus,
   PersonStanding,
 } from 'lucide-react';
-import { getLooks, saveLook, deleteLook } from '@/lib/looks';
+import { MAX_LOOKS, getLooks, saveLook, deleteLook } from '@/lib/looks';
 import { useWearLog, dayKey, dayLabel } from '@/lib/wearLog';
 import OutfitFigure, { Thumb } from './OutfitFigure';
 import TryOnModal from './TryOn';
@@ -30,7 +30,7 @@ const SLOTS = [
   { value: 'shoes', label: 'Shoes', icon: Footprints, max: 1 },
   { value: 'accessories', label: 'Bags & accessories', icon: Watch, max: 3 },
   { value: 'outerwear', label: 'Outerwear', icon: CloudSnow, max: 1 },
-  { value: 'ethnic', label: 'Ethnic', icon: Sparkles, max: 1 },
+  { value: 'ethnic', label: 'Traditional & dresses', icon: Sparkles, max: 1 },
 ];
 const SLOT_BY_VALUE = Object.fromEntries(SLOTS.map((slot) => [slot.value, slot]));
 // Order pieces are shown in the tray: head to toe, then extras
@@ -51,7 +51,16 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
 
   const byId = useMemo(() => new Map(clothes.map((c) => [String(c.id), c])), [clothes]);
 
-  useEffect(() => setLooks(getLooks()), []);
+  // Each account has its own looks
+  useEffect(() => {
+    setLooks(getLooks());
+    const onAuth = () => {
+      setLooks(getLooks());
+      setPicks(EMPTY);
+    };
+    window.addEventListener('capsul_auth_changed', onAuth);
+    return () => window.removeEventListener('capsul_auth_changed', onAuth);
+  }, []);
 
   // Start from the item the person tapped "Make outfit" on (once; later wardrobe updates keep the picks)
   const startedRef = useRef(false);
@@ -128,6 +137,10 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
 
   const handleSave = () => {
     if (alreadySaved || pickedItems.length === 0) return;
+    if (looks.length >= MAX_LOOKS) {
+      setNotice(`You have ${MAX_LOOKS} saved looks. Delete one to save this.`);
+      return;
+    }
     setLooks(saveLook(pickedItems.map((i) => i.id)));
     setNotice('Look saved');
   };
@@ -153,7 +166,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
         <h3 className="text-lg font-bold text-gray-900 mb-1">Your wardrobe is empty</h3>
         <p className="text-sm text-gray-500 mb-6">Add some clothes first, then build outfits from them here.</p>
         <Link
-          href="/wardrobe"
+          href="/wardrobe?add=1"
           className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -168,7 +181,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
       <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm">
         {/* Search across everything */}
         <div className="relative mb-4">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
             type="search"
             value={query}
@@ -201,7 +214,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                 >
                   {done ? <CheckCircle2 className={`w-3.5 h-3.5 ${active ? 'text-white' : 'text-emerald-600'}`} /> : <Icon className="w-3.5 h-3.5" />}
                   {slot.label}
-                  <span className={active ? 'text-white/60' : 'text-gray-400'}>{countBy[slot.value] || 0}</span>
+                  <span className={active ? 'text-white/60' : 'text-gray-500'}>{countBy[slot.value] || 0}</span>
                 </button>
               );
             })}
@@ -217,14 +230,14 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
           <p className="text-xs text-gray-500 mb-3">Pick up to 3, like a bag, a watch and earrings.</p>
         )}
         {!query && tab === 'ethnic' && (
-          <p className="text-xs text-gray-500 mb-3">An ethnic outfit replaces a separate top and bottom.</p>
+          <p className="text-xs text-gray-500 mb-3">These take the place of a top and bottom.</p>
         )}
 
         {/* Clothes to choose from */}
         {shown.length === 0 ? (
           <div className="py-10 text-center text-sm text-gray-500">
             {query ? 'Nothing matches that search.' : `No ${SLOT_BY_VALUE[tab].label.toLowerCase()} yet.`}{' '}
-            <Link href="/wardrobe" className="font-semibold text-brand-600 hover:underline">
+            <Link href="/wardrobe?add=1" className="font-semibold text-brand-600 hover:underline">
               Add clothes
             </Link>
           </div>
@@ -257,7 +270,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                       )}
                     </div>
                     <p className="mt-1.5 px-0.5 text-[11px] sm:text-xs font-medium text-gray-800 truncate">{item.name}</p>
-                    <p className="px-0.5 text-[10px] text-gray-400 capitalize truncate">{item.subcategory || item.category}</p>
+                    <p className="px-0.5 text-[10px] text-gray-500 capitalize truncate">{item.subcategory || item.category}</p>
                   </button>
                 </li>
               );
@@ -281,11 +294,11 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                   <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">{items.length} pieces</p>
-                      <p className="text-[11px] text-gray-400">
+                      <p className="text-[11px] text-gray-500">
                         Saved {new Date(look.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       {loggedOn(items) ? (
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50">
                           <Check className="w-3.5 h-3.5" />
@@ -295,7 +308,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                         <button
                           type="button"
                           onClick={() => handleWear(items)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
+                          className="px-3 h-10 rounded-lg text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700"
                         >
                           {wearLabel}
                         </button>
@@ -304,7 +317,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                         type="button"
                         onClick={() => setTryItems(items)}
                         aria-label="Try this look on"
-                        className="p-2 rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50"
+                        className="p-3 rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50"
                       >
                         <PersonStanding className="w-3.5 h-3.5" />
                       </button>
@@ -312,7 +325,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                         type="button"
                         onClick={() => loadLook(look)}
                         aria-label="Edit this look"
-                        className="p-2 rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50"
+                        className="p-3 rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -320,7 +333,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
                         type="button"
                         onClick={() => setLooks(deleteLook(look.id))}
                         aria-label="Delete this look"
-                        className="p-2 rounded-lg text-gray-500 hover:text-rose-600 hover:bg-rose-50"
+                        className="p-3 rounded-lg text-gray-500 hover:text-rose-600 hover:bg-rose-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -337,7 +350,7 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
       <div
         aria-live="polite"
         className={`fixed inset-x-3 z-40 mx-auto max-w-3xl bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 transition-all duration-300 ease-out ${
-          pickedItems.length > 0 ? 'translate-y-0 opacity-100' : 'translate-y-[140%] opacity-0 pointer-events-none'
+          pickedItems.length > 0 ? 'translate-y-0 opacity-100' : 'translate-y-[140%] opacity-0 invisible'
         }`}
       >
         <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200 shadow-lift p-3 sm:p-4 flex gap-3 sm:gap-5">
@@ -347,12 +360,12 @@ export default function OutfitBuilder({ clothes, initialItemId, onWear, wearDate
           <div className="flex-1 min-w-0 flex flex-col">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-bold text-gray-900">
-                Your outfit <span className="font-medium text-gray-400">· {pickedItems.length}</span>
+                Your outfit <span className="font-medium text-gray-500">· {pickedItems.length}</span>
               </p>
               <button
                 type="button"
                 onClick={() => setPicks(EMPTY)}
-                className="-mt-1 -mr-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-800 hover:bg-gray-100"
+                className="-mt-2 -mr-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 hover:bg-gray-100"
               >
                 Clear
               </button>

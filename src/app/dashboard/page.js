@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { getClothes, getStats, fetchClothesFromCloud } from '@/lib/store';
-import { useWearLog, syncWearLog, dayKey, shiftDay } from '@/lib/wearLog';
+import { useToday, useWearLog, syncWearLog, shiftDay } from '@/lib/wearLog';
 import OutfitFigure from '@/components/OutfitFigure';
 import { CATEGORIES } from '@/lib/constants';
 import {
@@ -41,23 +41,22 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setMounted(true);
-    const loadedClothes = getClothes();
-    const loadedStats = getStats();
-    setClothes(loadedClothes);
-    setStats(loadedStats);
-    const sync = () =>
+    const sync = () => {
+      setClothes(getClothes());
+      setStats(getStats());
       fetchClothesFromCloud().then((c) => {
         setClothes(c);
         setStats(getStats());
         syncWearLog();
       });
+    };
     sync();
     window.addEventListener('capsul_auth_changed', sync);
     return () => window.removeEventListener('capsul_auth_changed', sync);
   }, []);
 
   const wearDays = useWearLog();
-  const today = mounted ? dayKey() : null; // the visitor's own day, known only in the browser
+  const today = useToday();
   const wornOn = (day) => {
     const byId = new Map(clothes.map((c) => [String(c.id), c]));
     return (wearDays[day] || []).map((id) => byId.get(id)).filter(Boolean);
@@ -118,7 +117,7 @@ export default function DashboardPage() {
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
-              {getGreeting()}
+              {mounted ? getGreeting() : 'Hello'}
             </h1>
             <p className="mt-1 text-sm sm:text-base text-gray-500">
               Here&apos;s your wardrobe at a glance.
@@ -147,14 +146,14 @@ export default function DashboardPage() {
                 <Shirt className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Total Items
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
                     {stats.total}
                   </span>
-                  <span className="text-xs text-gray-400 font-medium">pieces</span>
+                  <span className="text-xs text-gray-500 font-medium">pieces</span>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
@@ -166,14 +165,14 @@ export default function DashboardPage() {
                 <Heart className="w-6 h-6 fill-rose-500 text-rose-500" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Favorites
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
                     {stats.favorites}
                   </span>
-                  <span className="text-xs text-gray-400 font-medium">starred</span>
+                  <span className="text-xs text-gray-500 font-medium">saved</span>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-brand-600 flex-shrink-0" />
@@ -181,11 +180,11 @@ export default function DashboardPage() {
 
             {/* Most Worn */}
             <Link href="/wardrobe?sort=most_worn" aria-label="See your most worn items" className="group bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md hover:border-brand-200 active:scale-[0.99]">
-              <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Most Worn
                 </p>
                 <p
@@ -195,8 +194,8 @@ export default function DashboardPage() {
                   {mostWornDisplay}
                 </p>
                 {mostWornItem && mostWornItem.timesWorn > 0 && (
-                  <p className="text-xs text-amber-600 font-medium">
-                    {mostWornItem.timesWorn} times worn
+                  <p className="text-xs text-amber-700 font-medium">
+                    Worn {mostWornItem.timesWorn} {mostWornItem.timesWorn === 1 ? 'time' : 'times'}
                   </p>
                 )}
               </div>
@@ -209,15 +208,15 @@ export default function DashboardPage() {
                 <Grid3x3 className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   Categories
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
                     {activeCategoriesCount}
                   </span>
-                  <span className="text-xs text-gray-400 font-medium">
-                    / {CATEGORIES.length} active
+                  <span className="text-xs text-gray-500 font-medium">
+                    of {CATEGORIES.length} used
                   </span>
                 </div>
               </div>
@@ -229,7 +228,7 @@ export default function DashboardPage() {
         {/* What I wore: today and yesterday at a glance */}
         <section aria-label="What I wore" className="mb-8">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">What I wore</h2>
+            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">What I wore</h2>
             <Link href="/history" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
               See history
               <ChevronRight className="w-3.5 h-3.5" />
@@ -269,12 +268,12 @@ export default function DashboardPage() {
 
         {/* 4. Quick Actions Row */}
         <section aria-label="Quick Actions" className="mb-10">
-          <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             Quick Actions
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <Link
-              href="/wardrobe"
+              href="/wardrobe?add=1"
               className="group relative bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex items-center justify-between"
             >
               <div className="flex items-center gap-4">
@@ -283,10 +282,10 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900 group-hover:text-brand-700 transition-colors">
-                    Add New Item
+                    Add clothes
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Upload clothes with tags & color
+                    Take a photo and pick a color
                   </p>
                 </div>
               </div>
@@ -302,9 +301,9 @@ export default function DashboardPage() {
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-white">Get Outfit Idea</h3>
+                  <h3 className="font-semibold text-white">Get an outfit idea</h3>
                   <p className="text-xs text-brand-100">
-                    Smart outfit matching
+                    From the clothes you own
                   </p>
                 </div>
               </div>
@@ -321,7 +320,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900 group-hover:text-brand-700 transition-colors">
-                    Make My Own Outfit
+                    Make my own outfit
                   </h3>
                   <p className="text-xs text-gray-500">
                     Pick each piece yourself
@@ -341,10 +340,10 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900 group-hover:text-brand-700 transition-colors">
-                    View Wardrobe
+                    See my wardrobe
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Filter, sort, and manage all pieces
+                    Search, sort and edit
                   </p>
                 </div>
               </div>
@@ -353,7 +352,7 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* 3 & 5. Recently Added & Category Breakdown Split */}
+        {/* 3 & 5. Recently Added & By type Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* 3. Recently Added (7 cols) */}
           <section className="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between">
@@ -364,7 +363,7 @@ export default function DashboardPage() {
                     Recently Added
                   </h2>
                   <p className="text-xs text-gray-500">
-                    Your newest additions to the closet
+                    Your newest clothes
                   </p>
                 </div>
                 <Link
@@ -428,7 +427,7 @@ export default function DashboardPage() {
                               >
                                 {item.category}
                               </span>
-                              <span className="text-[11px] text-gray-400">
+                              <span className="text-[11px] text-gray-500">
                                 {item.colorName || 'Color'}
                               </span>
                             </div>
@@ -436,7 +435,7 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="text-right flex-shrink-0 pl-3">
-                          <span className="text-xs text-gray-400 font-medium">
+                          <span className="text-xs text-gray-500 font-medium">
                             {formattedDate}
                           </span>
                         </div>
@@ -450,11 +449,11 @@ export default function DashboardPage() {
                   <p className="text-sm font-medium text-gray-700">
                     No items in wardrobe yet
                   </p>
-                  <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto">
-                    Start cataloging your closet to receive outfit suggestions and keep track of wears.
+                  <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
+                    Add a few clothes and they will show up here.
                   </p>
                   <Link
-                    href="/wardrobe"
+                    href="/wardrobe?add=1"
                     className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-all"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -470,7 +469,7 @@ export default function DashboardPage() {
                   href="/wardrobe"
                   className="w-full py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                 >
-                  <span>Manage All {stats.total} Items</span>
+                  <span>See all {stats.total}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -518,7 +517,7 @@ export default function DashboardPage() {
                           <span className="font-semibold text-gray-900">
                             {count}
                           </span>
-                          <span className="text-gray-400 text-[11px] w-8 text-right">
+                          <span className="text-gray-500 text-[11px] w-8 text-right">
                             ({percentage}%)
                           </span>
                         </div>
@@ -540,7 +539,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-              <span>Total cataloged</span>
+              <span>In total</span>
               <span className="font-bold text-gray-900 text-sm">
                 {stats.total} items
               </span>

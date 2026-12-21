@@ -4,3 +4,5 @@ models/subject.onnx  U-2-Netp, Xuebin Qin et al., Apache-2.0 (weights stored at 
 models/parts.onnx    MediaPipe Selfie Multiclass 256x256, Google, Apache-2.0 (ONNX conversion; weights stored at 8/16 bit)
 body/                Rendered from the MakeHuman base mesh, CC0
 clothes/             Cut out from Unsplash photos, Unsplash License
+
+The full licence texts are in ort/LICENSE.txt (MIT) and models/LICENSE.txt (Apache-2.0).

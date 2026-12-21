@@ -134,22 +134,22 @@ export function getColorHarmonyScore(color1Hex, color2Hex) {
 function createOutfitReason(colorScore, isEthnicOutfit, occasion, favoriteCount, freshCount) {
   if (isEthnicOutfit) {
     if (colorScore >= 8) {
-      return `Traditional elegance with cohesive color tones, perfect for ${occasion}.`;
+      return 'The colors go well together.';
     }
-    return `Festive traditional silhouette tailored for ${occasion}.`;
+    return 'A one-piece look that is easy to wear.';
   }
 
   if (colorScore >= 9) {
-    return `Striking complementary color harmony creating a polished, intentional look.`;
+    return 'These colors stand out well together.';
   } else if (colorScore >= 8) {
-    return `Balanced neutral & harmonious tones suited for a sharp ${occasion} style.`;
+    return 'Calm colors that are easy to wear together.';
   } else if (favoriteCount > 0) {
-    return `Curated around your wardrobe favorites for effortless confidence.`;
+    return 'Uses pieces you marked as favorites.';
   } else if (freshCount > 0) {
-    return `Features pieces you haven't worn recently to keep your rotation fresh.`;
+    return 'Uses pieces you haven’t worn much yet.';
   }
 
-  return `Clean and versatile combination matching your ${occasion} plans.`;
+  return 'A simple mix that works.';
 }
 
 /**
@@ -220,8 +220,14 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
     ethnic: candidates.filter((item) => item.category === 'ethnic'),
   };
 
-  // Fallback to pool if certain key categories are empty in candidate pool
-  ['tops', 'bottoms', 'shoes', 'ethnic', 'outerwear', 'accessories'].forEach((cat) => {
+  // A saree or dress only comes up for occasions it is marked for, as long as there is a top and a bottom
+  if (['tops', 'bottoms'].every((cat) => clothes.some((item) => item.category === cat))) {
+    categorized.ethnic = categorized.ethnic.filter((item) => item.occasions?.includes(occasion));
+  }
+
+  // Without a match, borrow the pieces every outfit needs. Extras that don't fit are simply left out.
+  const needed = categorized.ethnic.length > 0 ? ['shoes'] : ['tops', 'bottoms', 'shoes'];
+  needed.forEach((cat) => {
     if (categorized[cat].length === 0) {
       categorized[cat] = clothes.filter((item) => item.category === cat);
     }
@@ -237,7 +243,10 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
       const harmB = getColorHarmonyScore(baseColor, b.color);
       return harmB - harmA;
     });
-    return sorted.slice(0, 2);
+    // Two different things, never two bags or two watches
+    const kind = (a) => String(a.subcategory || '').toLowerCase();
+    const second = sorted.find((a) => kind(a) !== kind(sorted[0]));
+    return second ? [sorted[0], second] : [sorted[0]];
   };
 
   // Helper to pick best outerwear if appropriate
@@ -258,7 +267,9 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
       shoesList.forEach((shoe) => {
         const baseColor = eth.color;
         const colorScore = shoe ? getColorHarmonyScore(baseColor, shoe.color) : 8;
-        const outerwear = (season === 'winter' || occasion === 'wedding') ? pickOuterwear(categorized.outerwear, baseColor) : null;
+        // A bomber or denim jacket suits a dress, not a saree or a kurta
+        const layers = categorized.outerwear.filter((o) => eth.subcategory === 'dress' || ['blazer', 'coat', 'cardigan'].includes(o.subcategory));
+        const outerwear = season === 'winter' ? pickOuterwear(layers, baseColor) : null;
         const accessories = pickAccessories(categorized.accessories, baseColor);
 
         // Calculate score
@@ -381,7 +392,7 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
         outerwear: null,
         ethnic: anyEthnic || null,
         score: 75,
-        reason: `Available wardrobe pieces selected for ${occasion}. Add more clothes to unlock smarter pairings!`,
+        reason: 'This is what we could put together. Add more tops, bottoms and shoes for better matches.',
       });
     }
   }
@@ -400,5 +411,9 @@ export function suggestOutfits(clothes = [], occasion = 'casual', season = 'all'
 
   // Sort by score descending and return top 6
   const sortedOutfits = Array.from(uniqueMap.values()).sort((a, b) => b.score - a.score);
-  return sortedOutfits.slice(0, 6);
+  // Say so when a main piece isn't meant for this occasion
+  const fits = (item) => !item || item.occasions?.includes(occasion);
+  return sortedOutfits.slice(0, 6).map((o) =>
+    [o.top, o.bottom, o.ethnic].every(fits) ? o : { ...o, reason: `The closest match we found. Not every piece is marked for ${occasion}.` }
+  );
 }

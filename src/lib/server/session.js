@@ -20,7 +20,7 @@ export async function signedIn(req) {
   return { user: data.user, db };
 }
 
-/** Full database access, for the payment webhook only. */
+/** Full database access: only for saving plans and deleting an account. */
 export function adminDb() {
   return createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth });
 }

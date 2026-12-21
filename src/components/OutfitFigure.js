@@ -140,7 +140,7 @@ export function OutfitRows({ items }) {
             ))}
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">{row.label}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">{row.label}</p>
             {row.items.map((item) => (
               <p key={item.id} className="text-xs font-semibold text-gray-900 truncate" title={item.name}>
                 {item.name}

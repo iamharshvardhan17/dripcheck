@@ -1,6 +1,12 @@
 import { supabase } from './supabase';
 
 const STORAGE_KEY_USER = 'capsul_current_user';
+export const MIN_PASSWORD = 8;
+
+// Opened from the "reset your password" email. Read now, before the sign-in code clears the address.
+let resetting = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash);
+// Opened from an email link that was used before or is too old
+let expired = typeof window !== 'undefined' && /error_code=otp_expired/.test(window.location.hash);
 
 /**
  * Common disposable / temporary email domains and keywords
@@ -118,7 +124,6 @@ export function getCurrentUser() {
 export function notifyAuthChange(user) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('capsul_auth_changed', { detail: user }));
-    window.dispatchEvent(new CustomEvent('wardrobe_auth_changed', { detail: user }));
   }
 }
 
@@ -133,6 +138,8 @@ export function setCurrentUser(user) {
       window.localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
     } else {
       window.localStorage.removeItem(STORAGE_KEY_USER);
+      // Cut-outs made for "Try it on" are copies of this person's photos: don't leave them behind
+      import('./tryon').then((m) => m.forgetCuts()).catch(() => {});
     }
     notifyAuthChange(user);
   } catch (error) {
@@ -140,10 +147,13 @@ export function setCurrentUser(user) {
   }
 }
 
-const AVATAR_BG = 'dc4a35,ef6650';
-
-function avatarFor(name) {
-  return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name || 'U')}&backgroundColor=${AVATAR_BG}`;
+/**
+ * Stops unless this account's sign-in works right now. After a long time offline the database would
+ * treat us as a visitor: it finds nothing and changes nothing, but doesn't say so.
+ */
+export async function needSession(uid) {
+  const { data } = await supabase.auth.getSession();
+  if (!uid || data?.session?.user?.id !== uid) throw new Error('The sign-in has to be renewed first');
 }
 
 /** Convert a Supabase user object into the app's session user shape */
@@ -157,8 +167,7 @@ export function toSessionUser(sbUser) {
     name,
     email: sbUser.email,
     provider,
-    avatar: meta.avatar_url || meta.picture || avatarFor(name),
-    emailConfirmed: !!sbUser.email_confirmed_at,
+    avatar: provider === 'google' ? meta.avatar_url || meta.picture || '' : '', // others get their initial
   };
 }
 
@@ -178,20 +187,42 @@ function friendlyError(error, fallback) {
  */
 export function initAuthListener() {
   if (typeof window === 'undefined') return () => {};
+  const keep = (sbUser) => {
+    const u = toSessionUser(sbUser);
+    if (JSON.stringify(u) !== JSON.stringify(getCurrentUser())) setCurrentUser(u);
+  };
   supabase.auth
     .getSession()
-    .then(({ data }) => {
-      const u = toSessionUser(data?.session?.user);
-      if (u) setCurrentUser(u);
-      else if (getCurrentUser()) setCurrentUser(null);
+    .then(({ data, error }) => {
+      if (data?.session?.user) {
+        keep(data.session.user);
+        if (resetting) {
+          resetting = false;
+          openAuthModal('newpass');
+        }
+      } else if (!error) { // an error only means a weak signal
+        if (getCurrentUser()) setCurrentUser(null);
+        if (expired) openAuthModal('expired');
+      }
+      if (expired) {
+        expired = false;
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      }
     })
     .catch(() => {});
-  const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-    const u = toSessionUser(session?.user);
-    const prev = getCurrentUser();
-    if ((u && u.id) !== (prev && prev.id)) setCurrentUser(u);
+  const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+    if (session?.user) keep(session.user);
+    else if (event === 'SIGNED_OUT' && getCurrentUser()) setCurrentUser(null);
   });
-  return () => sub?.subscription?.unsubscribe();
+  // Signed in or out in another tab
+  const onStorage = (e) => {
+    if (e.key === STORAGE_KEY_USER || e.key === null) notifyAuthChange(getCurrentUser());
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    sub?.subscription?.unsubscribe();
+  };
 }
 
 /**
@@ -226,8 +257,8 @@ export async function registerWithEmail({ name, email, password }) {
   if (tempCheck.isTemp) {
     throw new Error(tempCheck.reason || 'Disposable email addresses are not permitted.');
   }
-  if (cleanPassword.length < 6) {
-    throw new Error('Password must be at least 6 characters long.');
+  if (cleanPassword.length < MIN_PASSWORD) {
+    throw new Error(`Password must be at least ${MIN_PASSWORD} characters long.`);
   }
 
   let result;
@@ -237,7 +268,7 @@ export async function registerWithEmail({ name, email, password }) {
       password: cleanPassword,
       options: {
         emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
-        data: { full_name: sanitizedName, avatar_url: avatarFor(sanitizedName) },
+        data: { full_name: sanitizedName },
       },
     });
   } catch (e) {
@@ -286,12 +317,40 @@ export async function loginWithEmail({ email, password }) {
     if (/email not confirmed/i.test(error.message)) {
       throw new Error('Please confirm your email first. Check your inbox for the link.');
     }
-    throw new Error(friendlyError(error, 'Invalid email or password.'));
+    if (/invalid login credentials/i.test(error.message)) {
+      throw new Error('That email and password don’t match. Try again, or use “Forgot password?”.');
+    }
+    throw new Error(friendlyError(error, 'Sign in failed. Please try again.'));
   }
 
   const sessionUser = toSessionUser(data.user);
   setCurrentUser(sessionUser);
   return sessionUser;
+}
+
+/** Emails a link for choosing a new password. The link opens the app, which asks for it. */
+export async function sendPasswordReset(email) {
+  const clean = (email || '').trim().toLowerCase();
+  if (!clean) throw new Error('Please enter your email address.');
+  let error;
+  try {
+    ({ error } = await supabase.auth.resetPasswordForEmail(clean, { redirectTo: `${window.location.origin}/dashboard` }));
+  } catch (e) {
+    error = e;
+  }
+  if (error) throw new Error(friendlyError(error, 'The email could not be sent. Please try again.'));
+}
+
+/** Saves a new password for the person who is signed in */
+export async function saveNewPassword(password) {
+  if ((password || '').length < MIN_PASSWORD) throw new Error(`Password must be at least ${MIN_PASSWORD} characters long.`);
+  let error;
+  try {
+    ({ error } = await supabase.auth.updateUser({ password }));
+  } catch (e) {
+    error = e;
+  }
+  if (error) throw new Error(friendlyError(error, 'The password could not be saved. Please try again.'));
 }
 
 /**
@@ -332,11 +391,17 @@ export async function loginWithGoogle() {
  */
 export async function logoutUser() {
   try {
-    await supabase.auth.signOut();
+    // While we still know whose copies they are
+    const [store, wear] = await Promise.all([import('./store'), import('./wearLog')]);
+    store.forgetLocalClothes();
+    wear.forgetLocalWear();
+  } catch {
+    // Offline: the copies stay under this account's name and nobody else sees them in the app
+  }
+  try {
+    await supabase.auth.signOut({ scope: 'local' }); // this device only, and works offline
   } catch (err) {
     console.warn('Supabase signOut error:', err);
   }
-  // Cut-outs made for "Try it on" are copies of this person's photos: don't leave them behind
-  import('./tryon').then((m) => m.forgetCuts()).catch(() => {});
   setCurrentUser(null);
 }

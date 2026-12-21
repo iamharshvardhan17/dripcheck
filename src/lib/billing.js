@@ -54,19 +54,39 @@ export function useMyPlan() {
 
 let openPromise = null;
 
-/** Resolves to true once the payment keys are set up on the server. Checked once per page load. */
+const askOpen = () =>
+  fetch('/api/billing/status').then((r) => {
+    if (!r.ok) throw new Error(`status ${r.status}`);
+    return r.json();
+  });
+
+/** Resolves to true once the payment keys are set up on the server. Asked once, unless there was no answer. */
 export function billingOpen() {
-  if (!openPromise) {
-    openPromise = fetch('/api/billing/status')
-      .then((r) => (r.ok ? r.json() : { open: false }))
-      .then((d) => Boolean(d.open))
-      .catch(() => false);
-  }
+  openPromise ||= askOpen()
+    .catch(() => new Promise((resolve) => setTimeout(resolve, 1500)).then(askOpen))
+    .then((d) => Boolean(d.open))
+    .catch(() => {
+      openPromise = null;
+      return false;
+    });
   return openPromise;
 }
 
 /** Address of the payment page (or of the "manage my plan" page if they already pay). */
 export const startCheckout = (plan, cycle) => postAsUser('/api/billing/checkout', { plan, cycle });
 
+/** True when the last renewal couldn't be charged, so the plan is on pause until that is fixed. */
+export async function paymentProblem() {
+  if (!getCurrentUser()?.id) return false;
+  const { data } = await supabase.from('subscriptions').select('status').maybeSingle();
+  return ['on_hold', 'past_due', 'paused'].includes(data?.status);
+}
+
+/** Asks our server to look up a payment that was just made. */
+export const syncPayment = (subscription) => postAsUser('/api/billing/sync', { subscription });
+
 /** Address of the page where a customer changes, cancels or updates their card. */
 export const openBillingPortal = () => postAsUser('/api/billing/portal');
+
+/** Deletes the signed-in person's account for good. True when it is gone. */
+export const deleteAccount = async () => (await postAsUser('/api/account/delete', { confirm: 'DELETE' })).ok;

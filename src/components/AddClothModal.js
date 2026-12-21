@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import {
   X,
-  Upload,
   Heart,
   Camera,
   Trash2,
@@ -24,6 +23,31 @@ import { requireAuth } from '@/lib/auth';
 import { aiTagPhoto, aiEnabled } from '@/lib/aiClient';
 import { getMyPlan } from '@/lib/billing';
 import { hasFinder } from '@/lib/plans';
+import { useDialog } from '@/lib/useDialog';
+
+const MAX_SIDE = 800;
+
+/** Makes a photo small enough to save quickly: at most 800px, as a JPG on white. */
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * k));
+    canvas.height = Math.max(1, Math.round(img.height * k));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; // see-through parts would turn black
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/jpeg', 0.82);
+    return data.length > 650000 ? canvas.toDataURL('image/jpeg', 0.6) : data;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [name, setName] = useState('');
@@ -37,6 +61,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
   const [favorite, setFavorite] = useState(false);
   const [errors, setErrors] = useState({});
   const [imageError, setImageError] = useState('');
+  const [reading, setReading] = useState(false); // a photo is being opened
 
   const [aiStatus, setAiStatus] = useState('idle'); // idle | working | done | not_clothing | failed
   const [aiOn, setAiOn] = useState(false);
@@ -47,6 +72,8 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
   const fileInputRef = useRef(null);
   const touchedRef = useRef({}); // fields the user changed by hand; AI never overwrites these
+  const changedRef = useRef(false); // a photo was added or removed
+  const photoRunRef = useRef(0); // ignores a photo that finished loading after another was picked
   const tagRunRef = useRef(0); // ignores AI answers for a photo that was replaced or removed
 
   // Sync state when modal opens or editItem changes
@@ -84,7 +111,10 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
     setErrors({});
     setImageError('');
     setAiStatus('idle');
+    setReading(false);
     touchedRef.current = {};
+    changedRef.current = false;
+    photoRunRef.current += 1;
     tagRunRef.current += 1;
   }, [editItem, isOpen]);
 
@@ -171,57 +201,23 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
     }
   };
 
-  // Image handling with compression to ensure < 500KB
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
-    setImageError('');
+    e.target.value = ''; // so the same photo can be picked again
     if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setImageError('Please select a valid image file (JPG, PNG, WebP).');
-      return;
+    const run = ++photoRunRef.current;
+    setImageError('');
+    setReading(true);
+    try {
+      const photo = await shrinkPhoto(file);
+      if (run !== photoRunRef.current) return;
+      changedRef.current = true;
+      setImageUrl(photo);
+      if (!editItem && aiOn) runAutoTag(photo);
+    } catch {
+      if (run === photoRunRef.current) setImageError('We couldn’t open that photo. Try a JPG or PNG, or take a screenshot of it.');
     }
-
-    const reader = new FileReader();
-    reader.onload = (readerEvent) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 800;
-        const MAX_HEIGHT = 800;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width = Math.round((width * MAX_HEIGHT) / height);
-            height = MAX_HEIGHT;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        // Compress as JPEG
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-
-        // Check size (base64 length in bytes is roughly length * 0.75)
-        const approxSizeKb = Math.round((dataUrl.length * 3) / 4 / 1024);
-        // Extra compression if needed
-        const finalUrl = approxSizeKb > 500 ? canvas.toDataURL('image/jpeg', 0.6) : dataUrl;
-        setImageUrl(finalUrl);
-        if (!editItem && aiOn) runAutoTag(finalUrl);
-      };
-      img.src = readerEvent.target.result;
-    };
-    reader.readAsDataURL(file);
+    if (run === photoRunRef.current) setReading(false);
   };
 
   const handleRemoveImage = () => {
@@ -229,14 +225,21 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
     setAiStatus('idle');
     setImageUrl('');
     setImageError('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    changedRef.current = true;
   };
+
+  // Closing by accident must not lose what was typed
+  const handleClose = () => {
+    const changed = changedRef.current || Object.keys(touchedRef.current).length > 0;
+    if (changed && !window.confirm('Close without saving?')) return;
+    onClose();
+  };
+  const boxRef = useDialog(isOpen, handleClose);
 
   // Validation & Save
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (reading) return;
     const newErrors = {};
 
     if (!name.trim()) {
@@ -269,7 +272,8 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
       colorName,
       occasions: selectedOccasions,
       seasons: selectedSeasons,
-      imageUrl,
+      // An untouched photo isn't sent again
+      imageUrl: editItem && !changedRef.current ? undefined : imageUrl,
       favorite,
       dateAdded: editItem?.dateAdded || new Date().toISOString(),
       timesWorn: editItem?.timesWorn || 0,
@@ -277,8 +281,6 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
     onSave(clothData);
     onClose();
-    // For people who use "Try it on", cut the new photo out now so it is ready later
-    import('@/lib/tryon').then((m) => m.prepare(clothData)).catch(() => {});
   };
 
   if (!isOpen) return null;
@@ -290,25 +292,33 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
+        onClick={handleClose}
+        aria-hidden="true"
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl z-10 max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cloth-form-title"
+        className="relative w-full max-w-xl outline-none bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl z-10 max-h-[92dvh] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-sm z-10">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">
-              {editItem ? 'Edit Clothing Item' : 'Add New Item'}
+            <h2 id="cloth-form-title" className="text-lg font-bold text-gray-900">
+              {editItem ? 'Edit clothes' : 'Add clothes'}
             </h2>
             <p className="text-xs text-gray-500">
-              {editItem ? 'Update details for this item' : 'Fill in the information to add to your wardrobe'}
+              {editItem ? 'Change anything you like' : 'A photo and a name is enough to start'}
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="p-2 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            onClick={handleClose}
+            aria-label="Close"
+            className="p-3 -mr-2 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -318,14 +328,14 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
           {/* Image Upload / Preview */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+            <p className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Item Photo
               {!editItem && aiOn && (
-                <span className="ml-1.5 normal-case tracking-normal font-normal text-gray-400">
+                <span className="ml-1.5 normal-case tracking-normal font-normal text-gray-500">
                   Add it first and AI fills in the rest
                 </span>
               )}
-            </label>
+            </p>
             <input
               ref={fileInputRef}
               type="file"
@@ -338,14 +348,14 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               <div className="relative w-full h-44 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
                 <img
                   src={imageUrl}
-                  alt="Cloth preview"
-                  className="w-full h-full object-cover"
+                  alt="Your photo"
+                  className="w-full h-full object-contain"
                 />
                 <button
                   type="button"
                   onClick={handleRemoveImage}
-                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 text-rose-600 hover:bg-white shadow-md transition-all hover:scale-105"
-                  title="Remove image"
+                  className="absolute top-2.5 right-2.5 p-3 rounded-full bg-white/90 text-rose-600 hover:bg-white shadow-md transition-all hover:scale-105"
+                  aria-label="Remove photo"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -358,21 +368,20 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
                 }}
                 className="w-full h-32 border-2 border-dashed border-gray-200 rounded-xl hover:border-brand-400 bg-gray-50/50 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-brand-600 transition-colors"
               >
-                <div className="w-9 h-9 rounded-full bg-white shadow-xs flex items-center justify-center text-brand-600">
-                  <Camera className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-brand-600">
+                  {reading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
                 </div>
                 <div className="text-center">
                   <span className="text-xs font-semibold text-brand-600 hover:underline">
-                    Click to upload
+                    {reading ? 'Opening your photo...' : 'Choose a photo'}
                   </span>
                   <span className="text-xs text-gray-500"> or take a photo</span>
-                  <p className="text-[11px] text-gray-400 mt-0.5">JPG, PNG, or WebP</p>
                 </div>
               </button>
             )}
 
             {imageError && (
-              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
+              <p className="mt-1 text-xs text-rose-700 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {imageError}
               </p>
@@ -404,11 +413,14 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
 
           {/* Item Name */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Item Name <span className="text-rose-500">*</span>
+            <label htmlFor="cloth-name" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Name <span className="text-rose-500">*</span>
             </label>
             <input
+              id="cloth-name"
               type="text"
+              maxLength={80}
+              aria-invalid={Boolean(errors.name)}
               value={name}
               onChange={(e) => {
                 touchedRef.current.name = true;
@@ -421,7 +433,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               }`}
             />
             {errors.name && (
-              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
+              <p className="mt-1 text-xs text-rose-700 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {errors.name}
               </p>
@@ -431,10 +443,11 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
           {/* Category & Subcategory Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="cloth-category" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 Category <span className="text-rose-500">*</span>
               </label>
               <select
+                id="cloth-category"
                 value={category}
                 onChange={(e) => handleCategoryChange(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 capitalize bg-white"
@@ -448,10 +461,11 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                Subcategory
+              <label htmlFor="cloth-type" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Type
               </label>
               <select
+                id="cloth-type"
                 value={subcategory}
                 onChange={(e) => {
                   touchedRef.current.category = true;
@@ -471,10 +485,10 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
           {/* Visual Color Picker Grid */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
+              <p className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
                 Color: <span className="text-brand-700 font-bold normal-case">{colorName}</span>
-              </label>
-              <span className="text-xs text-gray-400">Select one</span>
+              </p>
+              <span className="text-xs text-gray-500">Select one</span>
             </div>
             <div className="grid grid-cols-6 sm:grid-cols-9 gap-2.5 p-3 rounded-xl border border-gray-100 bg-gray-50/50">
               {COLORS.map((c) => {
@@ -486,10 +500,12 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
                   <button
                     key={c.name}
                     type="button"
+                    aria-label={c.name}
+                    aria-pressed={isSelected}
                     title={c.name}
                     onClick={() => handleSelectColor(c.hex, c.name)}
                     style={{ backgroundColor: c.hex }}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all ${
+                    className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all ${
                       isSelected
                         ? 'ring-2 ring-brand-600 ring-offset-2 scale-110 shadow-sm'
                         : 'hover:scale-105 border-black/10'
@@ -507,7 +523,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               })}
             </div>
             {errors.color && (
-              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
+              <p className="mt-1 text-xs text-rose-700 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {errors.color}
               </p>
@@ -517,10 +533,10 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
           {/* Occasions Multi-Select */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
+              <p className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
                 Occasions <span className="text-rose-500">*</span>
-              </label>
-              <span className="text-xs text-gray-400">Select multiple</span>
+              </p>
+              <span className="text-xs text-gray-500">Select multiple</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {OCCASIONS.map((occ) => {
@@ -529,8 +545,9 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
                   <button
                     key={occ.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggleOccasion(occ.value)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium transition-all ${
                       isSelected
                         ? 'bg-brand-600 text-white shadow-sm ring-1 ring-brand-600'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -542,7 +559,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               })}
             </div>
             {errors.occasions && (
-              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
+              <p className="mt-1 text-xs text-rose-700 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {errors.occasions}
               </p>
@@ -552,10 +569,10 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
           {/* Seasons Multi-Select */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
+              <p className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
                 Seasons <span className="text-rose-500">*</span>
-              </label>
-              <span className="text-xs text-gray-400">Select multiple</span>
+              </p>
+              <span className="text-xs text-gray-500">Select multiple</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {SEASONS.map((season) => {
@@ -564,8 +581,9 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
                   <button
                     key={season.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggleSeason(season.value)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium transition-all ${
                       isSelected
                         ? 'bg-brand-600 text-white shadow-sm ring-1 ring-brand-600'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -577,7 +595,7 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
               })}
             </div>
             {errors.seasons && (
-              <p className="mt-1 text-xs text-rose-500 flex items-center gap-1">
+              <p className="mt-1 text-xs text-rose-700 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {errors.seasons}
               </p>
@@ -589,21 +607,22 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
             <div className="flex items-center gap-2.5">
               <div
                 className={`p-2 rounded-lg ${
-                  favorite ? 'bg-rose-50 text-rose-600' : 'bg-gray-100 text-gray-400'
+                  favorite ? 'bg-rose-50 text-rose-600' : 'bg-gray-100 text-gray-500'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${favorite ? 'fill-rose-500' : ''}`} />
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-900">Mark as Favorite</p>
+                <p className="text-sm font-semibold text-gray-900">Favorite</p>
                 <p className="text-[11px] text-gray-500">
-                  Prioritize this item when matching outfits
+                  Used more often when Pro finds outfits
                 </p>
               </div>
             </div>
             <button
               type="button"
               role="switch"
+              aria-label="Favorite"
               aria-checked={favorite}
               onClick={() => setFavorite((prev) => !prev)}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
@@ -622,16 +641,17 @@ export default function AddClothModal({ isOpen, onClose, onSave, editItem }) {
           <div className="pt-2 flex items-center justify-end gap-3 border-t border-gray-100">
             <button
               type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              onClick={handleClose}
+              className="px-5 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 shadow-sm hover:shadow transition-all"
+              disabled={reading}
+              className="px-6 py-3 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-60 shadow-sm hover:shadow transition-all"
             >
-              {editItem ? 'Save Changes' : 'Add to Wardrobe'}
+              {reading ? 'Loading photo...' : editItem ? 'Save' : 'Add'}
             </button>
           </div>
         </form>

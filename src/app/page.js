@@ -8,19 +8,17 @@ import {
   Plus,
   Calendar,
   Sparkles,
-  Brain,
+  PersonStanding,
   Sun,
-  Heart,
   BarChart3,
   CheckCircle2,
-  ShieldCheck,
-  Zap,
 } from 'lucide-react';
 
 import { useState } from 'react';
 import { SAMPLE_CLOTHES } from '@/lib/sampleClothes';
 import ClothesStrip from '@/components/ClothesStrip';
 import { PeoplePicker, PlanFeatures } from '@/components/PlanParts';
+import { BUSINESS, LEGAL_LINKS } from '@/lib/business';
 import { CLOTHES_LIMIT, PLANS, billingNote, money, monthlyPrice, openPlans, planById } from '@/lib/plans';
 
 const PRO_EXTRA = money(Math.round((planById('pro').monthly - planById('basic').monthly) * 100) / 100);
@@ -43,52 +41,42 @@ export default function LandingPage() {
 
   const steps = [
     {
-      number: '01',
-      title: 'Add Your Clothes',
-      description: 'Upload photos and tag your clothes by type, color, and occasion in just a few taps.',
+      title: 'Add your clothes',
+      description: 'Take a photo of each piece and pick its type, color and occasion. It takes a few taps.',
       icon: Plus,
-      badge: 'Quick Setup',
     },
     {
-      number: '02',
-      title: 'Pick an Occasion',
-      description: 'Going to a party? A meeting? Just a chill day? Tell us what vibe or event you need.',
+      title: 'Pick an occasion',
+      description: 'A party, a meeting, a wedding or a quiet day at home. Choose the season too.',
       icon: Calendar,
-      badge: 'Smart Context',
     },
     {
-      number: '03',
-      title: 'Get Your Outfit',
-      description: 'We match the best combo from YOUR wardrobe. No new shopping needed, just styled confidence.',
+      title: 'Wear the outfit',
+      description: 'Put a look together yourself, or let Pro find one from the clothes you already own.',
       icon: Sparkles,
-      badge: 'Instant Match',
     },
   ];
 
   const features = [
     {
-      title: 'Smart Matching',
-      description: 'Intelligent color harmonies and silhouette rules that pair your tops, bottoms, and shoes flawlessly.',
-      icon: Brain,
-      tag: 'Color Engine',
+      title: 'Colors that go together',
+      description: 'Pro matches your tops, bottoms and shoes by color and occasion.',
+      icon: Sparkles,
     },
     {
-      title: 'Season Aware',
-      description: 'Automatically filters your closet to match summer heatwaves, winter chills, or monsoon breezes.',
-      icon: Sun,
-      tag: 'Weather Ready',
+      title: 'See it on a mannequin',
+      description: 'Try an outfit on before you get dressed. Your photos stay on your device for this.',
+      icon: PersonStanding,
     },
     {
-      title: 'Favorites & Collections',
-      description: 'Save go-to outfit combinations and quick-bookmark your signature lookbooks for effortless mornings.',
-      icon: Heart,
-      tag: 'Personalized',
-    },
-    {
-      title: 'Track Wear Count',
-      description: 'Discover your most-worn items, identify hidden gems you neglect, and calculate your true cost-per-wear.',
+      title: 'Know what you wore',
+      description: 'A calendar shows what you wore each day, so you don’t repeat an outfit by accident.',
       icon: BarChart3,
-      tag: 'Closet Analytics',
+    },
+    {
+      title: 'Right for the season',
+      description: 'Mark clothes for summer, winter or monsoon, and find them when you need them.',
+      icon: Sun,
     },
   ];
 
@@ -118,6 +106,7 @@ export default function LandingPage() {
         </div>
       </header>
 
+      <main id="main">
       {/* Hero Section */}
       <section className="relative pt-16 pb-24 lg:pt-28 lg:pb-32 bg-gradient-to-b from-brand-50 via-white to-[#FFFAF7] overflow-hidden">
         {/* Subtle Decorative Background Shapes */}
@@ -138,7 +127,7 @@ export default function LandingPage() {
           {/* Subtle Tagline Pill */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-100/70 border border-brand-200/60 text-brand-800 text-xs sm:text-sm font-medium mb-8">
             <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-            <span>Effortless Everyday Dressing</span>
+            <span>For everyone who says “I have nothing to wear”</span>
           </div>
 
           {/* Main Headline */}
@@ -151,7 +140,7 @@ export default function LandingPage() {
 
           {/* Subline */}
           <p className="max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 font-normal leading-relaxed mb-10">
-            Stop staring at your closet. Add your clothes, pick an occasion, and get the perfect outfit in seconds.
+            See all your clothes on your phone, plan what to wear, and remember what you wore last time.
           </p>
 
           {/* Primary CTA Button */}
@@ -160,49 +149,30 @@ export default function LandingPage() {
               href="/dashboard"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full text-base font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-500/25 hover:shadow-xl hover:shadow-brand-500/35 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
             >
-              <span>Start Organizing Today</span>
+              <span>Start free</span>
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="/outfit"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-full text-base font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm"
             >
-              <span>Try Outfit Picker</span>
+              <span>Try the outfit picker</span>
             </Link>
-          </div>
-
-          {/* Social proof */}
-          <div className="mt-10 flex items-center justify-center gap-3">
-            <div className="flex -space-x-3">
-              {['women/44', 'women/68', 'women/21', 'women/55', 'men/32'].map((p) => (
-                <img
-                  key={p}
-                  src={`https://randomuser.me/api/portraits/${p}.jpg`}
-                  alt=""
-                  className="w-10 h-10 rounded-full object-cover border-2 border-white"
-                />
-              ))}
-            </div>
-            <p className="text-sm text-gray-600 text-left">
-              <span className="font-semibold text-gray-900">Join our growing community</span>
-              <br />
-              of people dressing smarter
-            </p>
           </div>
 
           {/* Mini Trust Elements */}
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6 text-xs sm:text-sm text-gray-500">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-brand-600" />
-              <span>No credit card required</span>
+              <span>Free for {CLOTHES_LIMIT.free} clothes, no card needed</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-brand-600" />
-              <span>Works directly in browser</span>
+              <span>Works on your phone and computer</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-brand-600" />
-              <span>Instant outfit combinations</span>
+              <span>Look around without an account</span>
             </div>
           </div>
         </div>
@@ -220,23 +190,20 @@ export default function LandingPage() {
       <section className="py-20 lg:py-28 bg-white border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-xs uppercase tracking-widest font-bold text-brand-600 mb-2">
-              Simple 3-Step Process
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
+              How it works
             </h2>
-            <p className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
-              How Capsul Space Works
-            </p>
             <p className="mt-4 text-gray-600 text-base sm:text-lg">
-              Say goodbye to morning decision fatigue in three easy steps.
+              Three steps, and your closet is on your phone.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-            {steps.map((step) => {
+            {steps.map((step, i) => {
               const IconComponent = step.icon;
               return (
                 <div
-                  key={step.number}
+                  key={step.title}
                   className="relative group bg-[#FFFAF7] rounded-2xl p-8 border border-gray-100 hover:border-brand-200 hover:shadow-md transition-all duration-200 flex flex-col"
                 >
                   <div className="flex items-center justify-between mb-6">
@@ -244,7 +211,7 @@ export default function LandingPage() {
                       <IconComponent className="w-6 h-6" />
                     </div>
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-gray-500 border border-gray-100">
-                      Step {step.number}
+                      Step {i + 1}
                     </span>
                   </div>
 
@@ -255,10 +222,6 @@ export default function LandingPage() {
                   <p className="text-gray-600 text-sm leading-relaxed flex-grow">
                     {step.description}
                   </p>
-
-                  <div className="mt-6 pt-4 border-t border-gray-100 text-xs font-semibold text-brand-600">
-                    {step.badge}
-                  </div>
                 </div>
               );
             })}
@@ -270,14 +233,11 @@ export default function LandingPage() {
       <section className="py-20 lg:py-28 bg-[#FFFAF7]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-xs uppercase tracking-widest font-bold text-brand-600 mb-2">
-              Features
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
+              What you can do
             </h2>
-            <p className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
-              Everything You Need to Dress Smarter
-            </p>
             <p className="mt-4 text-gray-600 text-base sm:text-lg">
-              Engineered with modern styling logic to maximize the versatility of your current wardrobe.
+              Get more out of the clothes you already have.
             </p>
           </div>
 
@@ -296,54 +256,13 @@ export default function LandingPage() {
                     <h3 className="text-lg font-bold text-gray-900 mb-2">
                       {feature.title}
                     </h3>
-                    <p className="text-gray-600 text-sm leading-relaxed mb-6">
+                    <p className="text-gray-600 text-sm leading-relaxed">
                       {feature.description}
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-brand-700 bg-brand-50 w-fit px-2.5 py-1 rounded-md">
-                    {feature.tag}
-                  </span>
                 </div>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* Community / Testimonials */}
-      <section className="py-20 lg:py-28 bg-brand-50/60 border-t border-brand-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl sm:text-4xl font-display font-bold text-gray-900">
-              Loved by people who love getting dressed
-            </h2>
-            <p className="mt-3 text-gray-600">Real closets, real mornings, a lot less stress.</p>
-          </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            {[
-              { img: 'women/44', name: 'Priya S.', role: 'Marketing manager', quote: 'I stopped re-wearing the same three outfits. It finds combinations I never would have tried.' },
-              { img: 'women/68', name: 'Ananya R.', role: 'College student', quote: 'Packing for a trip took 10 minutes. I just picked the occasion and it did the rest.' },
-              { img: 'men/32', name: 'Rahul M.', role: 'Software engineer', quote: 'Finally know what is actually in my wardrobe. Interview day was zero stress.' },
-              { img: 'women/21', name: 'Meera K.', role: 'Designer', quote: 'The wear count showed me what I never touch. I donated half my closet.' },
-              { img: 'women/55', name: 'Sneha P.', role: 'New mom', quote: 'Five minutes in the morning is all I have. This gives me those minutes back.' },
-              { img: 'women/12', name: 'Kavya T.', role: 'Content creator', quote: 'Wedding season sorted. Ethnic and western pieces all in one place.' },
-            ].map((t) => (
-              <figure key={t.name} className="bg-white rounded-2xl p-6 border border-brand-100 shadow-soft">
-                <blockquote className="text-gray-700 leading-relaxed">“{t.quote}”</blockquote>
-                <figcaption className="mt-5 flex items-center gap-3">
-                  <img
-                    src={`https://randomuser.me/api/portraits/${t.img}.jpg`}
-                    alt={t.name}
-                    loading="lazy"
-                    className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-100"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">{t.name}</p>
-                    <p className="text-xs text-gray-500">{t.role}</p>
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
           </div>
         </div>
       </section>
@@ -352,22 +271,20 @@ export default function LandingPage() {
       <section id="pricing" className="py-20 lg:py-28 bg-white border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-xs uppercase tracking-widest font-bold text-brand-600 mb-2">
-              Pricing Plans
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
+              Pricing
             </h2>
-            <p className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
-              Simple, Transparent Pricing
-            </p>
             <p className="mt-4 text-gray-600 text-base sm:text-lg">
               Make outfits yourself with Basic, or let Pro find them for you. Save 10% on Pro and Family with yearly billing.
             </p>
 
             {/* Monthly / Yearly Billing Toggle */}
-            <div className="mt-8 inline-flex items-center gap-3 p-1.5 rounded-full bg-gray-100 border border-gray-200 shadow-inner">
+            <div className="mt-8 inline-flex items-center gap-1 sm:gap-3 p-1.5 rounded-full bg-gray-100 border border-gray-200 shadow-inner">
               <button
                 type="button"
+                aria-pressed={billingCycle === 'monthly'}
                 onClick={() => setBillingCycle('monthly')}
-                className={`px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                className={`px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
                   billingCycle === 'monthly'
                     ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-500 hover:text-gray-900'
@@ -377,8 +294,9 @@ export default function LandingPage() {
               </button>
               <button
                 type="button"
+                aria-pressed={billingCycle === 'yearly'}
                 onClick={() => setBillingCycle('yearly')}
-                className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
                   billingCycle === 'yearly'
                     ? 'bg-brand-600 text-white shadow-sm'
                     : 'text-gray-500 hover:text-gray-900'
@@ -468,7 +386,7 @@ export default function LandingPage() {
                         : 'bg-white text-gray-800 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
                     }`}
                   >
-                    Choose {tier.name}
+                    {tier.notYet ? 'Coming soon' : `Choose ${tier.name}`}
                   </button>
                 </div>
               );
@@ -482,6 +400,8 @@ export default function LandingPage() {
           </p>
         </div>
       </section>
+
+      </main>
 
       {/* Footer Section */}
       <footer className="mt-auto bg-gray-900 text-gray-400 py-12 border-t border-gray-800">
@@ -512,12 +432,14 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
-            <p>&copy; {new Date().getFullYear()} Capsul Space Inc. All rights reserved.</p>
-            <div className="flex items-center gap-6">
-              <span>Privacy Policy</span>
-              <span>Terms of Service</span>
-              <span>Support</span>
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-400 gap-4">
+            <p suppressHydrationWarning>&copy; {new Date().getFullYear()} {BUSINESS.name}. All rights reserved.</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-6">
+              {LEGAL_LINKS.map(({ name, href }) => (
+                <Link key={href} href={href} className="py-2 text-gray-400 hover:text-white transition-colors">
+                  {name}
+                </Link>
+              ))}
             </div>
           </div>
         </div>

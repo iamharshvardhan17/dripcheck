@@ -2,10 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { X, Mail, Lock, User, AlertCircle, MailCheck, ShieldAlert, Eye, EyeOff } from 'lucide-react';
-import { loginWithEmail, registerWithEmail, loginWithGoogle, isTempEmail } from '@/lib/auth';
+import { MIN_PASSWORD, loginWithEmail, registerWithEmail, loginWithGoogle, isTempEmail, saveNewPassword, sendPasswordReset } from '@/lib/auth';
+import { useDialog } from '@/lib/useDialog';
+
+const TEXT = {
+  login: { title: 'Welcome back', text: 'Sign in to see your saved wardrobe on any device.', button: 'Sign In' },
+  signup: { title: 'Create your account', text: 'Your clothes are saved and ready on every device.', button: 'Create Account' },
+  forgot: { title: 'Forgot your password?', text: 'Enter your email and we’ll send you a link to choose a new one.', button: 'Send link' },
+  expired: { title: 'That link no longer works', text: 'Email links work once, for a short time. Enter your email and we’ll send you a new one.', button: 'Send link' },
+  newpass: { title: 'Choose a new password', text: 'You’ll use it the next time you sign in.', button: 'Save password' },
+};
 
 export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode = 'login' }) {
-  const [mode, setMode] = useState(initialMode); // 'login' | 'signup'
+  const [mode, setMode] = useState(initialMode); // one of the keys in TEXT
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -13,7 +22,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
   const [error, setError] = useState('');
   const [tempWarning, setTempWarning] = useState('');
   const [loading, setLoading] = useState(false);
-  const [confirmSentTo, setConfirmSentTo] = useState('');
+  const [sent, setSent] = useState(null); // { title, text } after an email went out or a password was saved
+  const box = useDialog(isOpen, onClose);
 
   // Reset state each time the popup opens
   useEffect(() => {
@@ -21,30 +31,25 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
       setMode(initialMode);
       setError('');
       setTempWarning('');
-      setConfirmSentTo('');
+      setSent(null);
       setPassword('');
+      setLoading(false);
     }
   }, [isOpen, initialMode]);
 
-  // Lock page scroll while open + close on Escape
+  // Coming back from Google with the Back button can show the old page: free the buttons again
   useEffect(() => {
-    if (!isOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [isOpen, onClose]);
+    const onShow = () => setLoading(false);
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
 
   if (!isOpen) return null;
 
   const switchMode = (m) => {
     setMode(m);
     setError('');
-    setConfirmSentTo('');
+    setSent(null);
   };
 
   const handleEmailChange = (e) => {
@@ -64,10 +69,16 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
     setError('');
     setLoading(true);
     try {
-      if (mode === 'signup') {
+      if (mode === 'forgot' || mode === 'expired') {
+        await sendPasswordReset(email);
+        setSent({ title: 'Check your email', text: `If ${email.trim()} has an account, a link to choose a new password is on its way. It can land in Spam.` });
+      } else if (mode === 'newpass') {
+        await saveNewPassword(password);
+        setSent({ title: 'Password saved', text: 'You’re signed in.', done: true });
+      } else if (mode === 'signup') {
         const user = await registerWithEmail({ name, email, password });
         if (user.needsConfirmation) {
-          setConfirmSentTo(user.email);
+          setSent({ title: 'Check your email', text: `We sent a confirmation link to ${user.email}. Open it, then come back and sign in. It can land in Spam.` });
           return;
         }
         onAuthSuccess?.(user);
@@ -104,10 +115,12 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={mode === 'login' ? 'Sign in' : 'Create account'}
+      aria-label={TEXT[mode].title}
     >
       <div
-        className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] overflow-y-auto animate-slide-up"
+        ref={box}
+        tabIndex={-1}
+        className="relative w-full sm:max-w-md outline-none bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] overflow-y-auto animate-slide-up"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -120,47 +133,44 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         <div className="px-6 pt-4 sm:pt-6 pb-3 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-2xl font-display font-bold text-gray-900">
-              {mode === 'login' ? 'Welcome back' : 'Create your account'}
+              {TEXT[mode].title}
             </h2>
             <p className="text-sm text-gray-500 mt-1">
-              {mode === 'login'
-                ? 'Sign in to see your saved wardrobe on any device.'
-                : 'Save your wardrobe and get outfits on every device.'}
+              {TEXT[mode].text}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex-shrink-0 w-10 h-10 -mr-2 -mt-1 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full"
+            className="flex-shrink-0 w-10 h-10 -mr-2 -mt-1 flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="px-6 pb-6 space-y-4">
-          {confirmSentTo ? (
+          {sent ? (
             <div className="text-center py-6">
               <div className="mx-auto w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
                 <MailCheck className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900">Check your email</h3>
+              <h3 className="text-lg font-bold text-gray-900">{sent.title}</h3>
               <p className="text-sm text-gray-600 mt-2">
-                We sent a confirmation link to <span className="font-semibold">{confirmSentTo}</span>.
-                Open it, then come back and sign in.
+                {sent.text}
               </p>
               <button
                 type="button"
-                onClick={() => switchMode('login')}
+                onClick={() => (sent.done ? onClose() : switchMode('login'))}
                 className="mt-6 w-full h-12 rounded-xl text-base font-semibold text-white bg-brand-600 hover:bg-brand-700"
               >
-                Go to Sign In
+                {sent.done ? 'Continue' : 'Go to Sign In'}
               </button>
             </div>
           ) : (
             <>
               {/* Tabs */}
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-gray-100">
+              {(mode === 'login' || mode === 'signup') && <div className="grid grid-cols-2 p-1 rounded-xl bg-gray-100">
                 {[
                   ['login', 'Sign In'],
                   ['signup', 'Sign Up'],
@@ -176,7 +186,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                     {label}
                   </button>
                 ))}
-              </div>
+              </div>}
 
               {error && (
                 <div role="alert" className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm">
@@ -185,7 +195,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                 </div>
               )}
 
-              <button
+              {(mode === 'login' || mode === 'signup') && <><button
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loading}
@@ -202,15 +212,15 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
 
               <div className="relative flex items-center justify-center">
                 <div className="border-t border-gray-200 w-full" />
-                <span className="bg-white px-3 text-xs uppercase tracking-wider text-gray-400 font-semibold absolute">
+                <span className="bg-white px-3 text-xs uppercase tracking-wider text-gray-500 font-semibold absolute">
                   or use email
                 </span>
-              </div>
+              </div></>}
 
               <form onSubmit={handleSubmit} className="space-y-3">
                 {mode === 'signup' && (
                   <div className="relative">
-                    <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-4" />
+                    <User className="w-4 h-4 text-gray-500 absolute left-3.5 top-4" />
                     <input
                       type="text"
                       required
@@ -224,8 +234,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                   </div>
                 )}
 
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-4" />
+                {mode !== 'newpass' && <div className="relative">
+                  <Mail className="w-4 h-4 text-gray-500 absolute left-3.5 top-4" />
                   <input
                     type="email"
                     required
@@ -238,21 +248,21 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                     onChange={handleEmailChange}
                     className={`${inputCls} ${tempWarning ? 'border-amber-400' : ''}`}
                   />
-                </div>
+                </div>}
                 {tempWarning && (
                   <p className="flex items-center gap-1.5 text-xs text-amber-700">
                     <ShieldAlert className="w-3.5 h-3.5" /> {tempWarning}
                   </p>
                 )}
 
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-4" />
+                {mode !== 'forgot' && mode !== 'expired' && <div className="relative">
+                  <Lock className="w-4 h-4 text-gray-500 absolute left-3.5 top-4" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    minLength={6}
+                    minLength={mode === 'login' ? undefined : MIN_PASSWORD}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    placeholder={mode === 'signup' ? 'Password (6+ characters)' : 'Password'}
+                    placeholder={mode === 'login' ? 'Password' : `Password (${MIN_PASSWORD}+ characters)`}
                     aria-label="Password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -262,23 +272,35 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 top-1 w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-700"
+                    className="absolute right-1 top-1 w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-700"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
-                </div>
+                </div>}
+                {mode === 'login' && (
+                  <button type="button" onClick={() => switchMode('forgot')} className="block ml-auto py-2 text-sm font-semibold text-brand-700">
+                    Forgot password?
+                  </button>
+                )}
 
                 <button
                   type="submit"
                   disabled={loading}
                   className="w-full h-12 rounded-xl text-base font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md disabled:opacity-60"
                 >
-                  {loading ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Create Account'}
+                  {loading ? 'Please wait…' : TEXT[mode].button}
                 </button>
               </form>
 
-              <p className="text-center text-sm text-gray-500">
-                {mode === 'login' ? 'New here? ' : 'Already have an account? '}
+              {mode === 'signup' && (
+                <p className="text-center text-xs text-gray-500">
+                  By creating an account you agree to our{' '}
+                  <a href="/terms" target="_blank" className="underline">Terms</a> and{' '}
+                  <a href="/privacy" target="_blank" className="underline">Privacy Policy</a>.
+                </p>
+              )}
+              {mode !== 'newpass' && <p className="text-center text-sm text-gray-600">
+                {mode === 'login' ? 'New here? ' : mode === 'forgot' || mode === 'expired' ? 'Remembered it? ' : 'Already have an account? '}
                 <button
                   type="button"
                   onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
@@ -286,7 +308,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                 >
                   {mode === 'login' ? 'Create an account' : 'Sign in'}
                 </button>
-              </p>
+              </p>}
             </>
           )}
         </div>

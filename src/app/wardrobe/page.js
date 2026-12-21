@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Navbar from '@/components/Navbar';
 import ClothCard from '@/components/ClothCard';
 import AddClothModal from '@/components/AddClothModal';
 import {
   getClothes,
   fetchClothesFromCloud,
+  lastSyncFailed,
+  retryFull,
   addCloth,
   updateCloth,
   deleteCloth,
@@ -20,9 +22,7 @@ import { PLAN_NAMES, clothesLimit, openPlans } from '@/lib/plans';
 import {
   Plus,
   Search,
-  SlidersHorizontal,
   Shirt,
-  Sparkles,
   ArrowUpDown,
   Filter,
   Heart,
@@ -39,6 +39,9 @@ const SORT_OPTIONS = [
 export default function WardrobePage() {
   const [clothes, setClothes] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const retryRef = useRef(() => {});
+  const openAddRef = useRef(() => {});
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -63,22 +66,26 @@ export default function WardrobePage() {
 
   // Load clothes from store on mount
   useEffect(() => {
-    const loaded = getClothes();
-    setClothes(loaded);
-    setIsLoaded(true);
     const sync = () => {
+      const here = getClothes();
+      setClothes(here);
+      setIsLoaded(here.length > 0); // an empty list may only mean the clothes are still on their way
       fetchClothesFromCloud().then((synced) => {
         setClothes(synced);
+        setIsLoaded(true);
+        setLoadFailed(!synced.length && lastSyncFailed());
         setOwnClothes(Boolean(getCurrentUser()?.id));
         syncWearLog();
       });
     };
+    retryRef.current = sync;
     sync();
-    const onFull = () => {
-      setClothes(getClothes());
-      sync();
-      openPlans({ reason: 'limit' });
-    };
+    // /wardrobe?add=1 opens the form straight away
+    if (new URLSearchParams(window.location.search).get('add')) {
+      window.history.replaceState(null, '', '/wardrobe');
+      openAddRef.current();
+    }
+    const onFull = () => setClothes(getClothes()); // the popup opens on its own (PlansModal)
     window.addEventListener('capsul_auth_changed', sync);
     window.addEventListener('capsul_plan_full', onFull);
     return () => {
@@ -86,6 +93,13 @@ export default function WardrobePage() {
       window.removeEventListener('capsul_plan_full', onFull);
     };
   }, []);
+
+  // Clothes that didn't fit go to the account as soon as there is room
+  useEffect(() => {
+    if (!plan) return;
+    retryFull(plan);
+    setClothes(getClothes());
+  }, [plan, clothes.length]);
 
   // Handlers for clothing mutations
   const handleSaveCloth = (clothData) => {
@@ -108,6 +122,8 @@ export default function WardrobePage() {
     setEditingItem(null);
     setIsModalOpen(true);
   };
+
+  openAddRef.current = handleOpenAdd;
 
   const handleEditCloth = (cloth) => {
     setEditingItem(cloth);
@@ -215,7 +231,7 @@ export default function WardrobePage() {
               </span>
             </div>
             <p className="text-sm text-gray-500 mt-1">
-              Catalog, organize, and track everything in your closet.
+              Everything in your closet, in one place.
             </p>
             {ownClothes && plan && limit !== Infinity && (
               <p className="text-sm text-gray-600 mt-2">
@@ -241,24 +257,25 @@ export default function WardrobePage() {
         </div>
 
         {/* Filter & Controls Bar */}
-        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-xs mb-8 space-y-4">
+        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-8 space-y-4">
           {/* Top row: Search and Sort dropdown */}
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Search Input */}
             <div className="relative w-full sm:flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name, type, or color..."
+                aria-label="Search your clothes"
                 className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all placeholder:text-gray-400"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400 hover:text-gray-600"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 px-3 h-10 text-xs font-medium text-gray-500 hover:text-gray-600"
                 >
                   Clear
                 </button>
@@ -268,10 +285,11 @@ export default function WardrobePage() {
             {/* Sort Dropdown */}
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative w-full sm:w-48">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
                   <ArrowUpDown className="w-3.5 h-3.5" />
                 </div>
                 <select
+                  aria-label="Sort by"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="w-full pl-9 pr-8 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent cursor-pointer appearance-none"
@@ -292,9 +310,9 @@ export default function WardrobePage() {
               type="button"
               onClick={() => setFavoritesOnly((v) => !v)}
               aria-pressed={favoritesOnly}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap transition-all ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full font-medium whitespace-nowrap transition-all ${
                 favoritesOnly
-                  ? 'bg-rose-500 text-white shadow-xs'
+                  ? 'bg-rose-600 text-white shadow-sm'
                   : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
               }`}
             >
@@ -308,10 +326,11 @@ export default function WardrobePage() {
                 <button
                   key={cat.value}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setSelectedCategory(cat.value)}
-                  className={`px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap transition-all ${
+                  className={`px-4 py-2.5 rounded-full font-medium whitespace-nowrap transition-all ${
                     isActive
-                      ? 'bg-brand-600 text-white shadow-xs'
+                      ? 'bg-brand-600 text-white shadow-sm'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
                   }`}
                 >
@@ -335,17 +354,25 @@ export default function WardrobePage() {
               </div>
             ))}
           </div>
+        ) : loadFailed ? (
+          <div role="alert" className="bg-white rounded-3xl border border-gray-100 p-8 text-center max-w-lg mx-auto my-12 shadow-sm">
+            <h2 className="text-lg font-bold text-gray-900 mb-2">We couldn’t load your clothes</h2>
+            <p className="text-sm text-gray-600 mb-6">They are safe. Check your internet and try again.</p>
+            <button type="button" onClick={() => retryRef.current()} className="h-12 px-6 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700">
+              Try again
+            </button>
+          </div>
         ) : clothes.length === 0 ? (
           /* Empty Wardrobe State */
-          <div className="bg-white rounded-3xl border border-gray-100 p-8 sm:p-12 text-center max-w-lg mx-auto my-12 shadow-xs">
+          <div className="bg-white rounded-3xl border border-gray-100 p-8 sm:p-12 text-center max-w-lg mx-auto my-12 shadow-sm">
             <div className="w-20 h-20 mx-auto rounded-3xl bg-brand-50 flex items-center justify-center text-brand-600 mb-5 shadow-inner">
               <Shirt className="w-10 h-10" />
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">
-              Your wardrobe is empty!
+              Your wardrobe is empty
             </h3>
             <p className="text-sm text-gray-500 mb-6">
-              Add your first item to start curating your outfits, organizing colors, and styling your looks effortlessly.
+              Start with the things you wear most. One photo each is enough.
             </p>
             <button
               type="button"
@@ -353,13 +380,13 @@ export default function WardrobePage() {
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md hover:shadow-lg transition-all active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Your First Item</span>
+              <span>Add your first piece</span>
             </button>
           </div>
         ) : filteredAndSortedClothes.length === 0 ? (
           /* No Matches for Filter/Search */
           <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center max-w-md mx-auto my-8">
-            <div className="w-14 h-14 mx-auto rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-3">
+            <div className="w-14 h-14 mx-auto rounded-full bg-gray-100 flex items-center justify-center text-gray-500 mb-3">
               <Filter className="w-6 h-6" />
             </div>
             <h3 className="text-base font-semibold text-gray-900 mb-1">
@@ -406,7 +433,7 @@ export default function WardrobePage() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          aria-label="Add new clothing item"
+          aria-label="Add clothes"
           className="w-14 h-14 rounded-full bg-brand-600 text-white shadow-xl hover:bg-brand-700 active:scale-90 flex items-center justify-center transition-all"
         >
           <Plus className="w-7 h-7" />

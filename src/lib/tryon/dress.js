@@ -14,7 +14,7 @@ const S = FRAME.scale;
 // Highest and lowest place the hem may end up, in frame units
 const HEMS = {
   tops: [182, 264], 'kurta top': [215, 300],
-  outerwear: [190, 285], coat: [255, 385],
+  dress: [285, 420], outerwear: [190, 285], coat: [255, 385],
   kurta: [285, 372], sherwani: [300, 385], 'salwar suit': [300, 400],
 };
 
@@ -170,6 +170,9 @@ export async function dressLook({ name, list, art, clothes, pause = async () => 
   const first = (cat) => list.find((p) => p.item.category === cat);
   const ethnic = first('ethnic');
   const wholeLook = ethnic && !['kurta', 'sherwani'].includes(lower(ethnic.item.subcategory));
+  // A kurta or sherwani without trousers would leave the legs bare
+  const example = ethnic && !wholeLook && !first('bottoms');
+  if (example) list = [...list, { item: { id: '_trousers', name: 'Trousers', category: 'bottoms', subcategory: 'trousers', color: '#F5F5DC' }, cut: null, adjust: {} }];
   const worn = [first('shoes'), !wholeLook && first('bottoms'), ethnic || first('tops'), first('outerwear'), ...list.filter((p) => p.item.category === 'accessories')].filter(Boolean);
 
   const fits = new Map();

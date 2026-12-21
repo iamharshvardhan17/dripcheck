@@ -144,6 +144,66 @@ CREATE TRIGGER clothes_limit
 BEFORE INSERT ON public.clothes
 FOR EACH ROW EXECUTE FUNCTION public.check_clothes_limit();
 
+-- ---- Photos: a private folder for each person ----
+-- Only the owner can see, add or delete their photos. JPG, PNG or WebP, up to 1 MB each.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('photos', 'photos', false, 1048576, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE
+SET public = false, file_size_limit = EXCLUDED.file_size_limit, allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- A few more photos than clothes are allowed, for changing a photo. No plan can fill the storage.
+-- After a bigger plan ends people keep their clothes, so what they have counts too.
+CREATE OR REPLACE FUNCTION public.photo_room()
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT count(*) < GREATEST(COALESCE(public.clothes_limit(public.plan_of(auth.uid())), 5000),
+                            (SELECT count(*) FROM public.clothes c WHERE c.user_id = auth.uid())) + 20
+  FROM storage.objects
+  WHERE bucket_id = 'photos' AND (storage.foldername(name))[1] = auth.uid()::TEXT;
+$$;
+REVOKE ALL ON FUNCTION public.photo_room() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.photo_room() TO authenticated;
+
+DROP POLICY IF EXISTS "Users see own photos" ON storage.objects;
+CREATE POLICY "Users see own photos" ON storage.objects FOR SELECT TO authenticated
+USING (bucket_id = 'photos' AND (storage.foldername(name))[1] = auth.uid()::TEXT);
+
+DROP POLICY IF EXISTS "Users add own photos" ON storage.objects;
+CREATE POLICY "Users add own photos" ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (bucket_id = 'photos' AND (storage.foldername(name))[1] = auth.uid()::TEXT AND public.photo_room());
+
+DROP POLICY IF EXISTS "Users delete own photos" ON storage.objects;
+CREATE POLICY "Users delete own photos" ON storage.objects FOR DELETE TO authenticated
+USING (bucket_id = 'photos' AND (storage.foldername(name))[1] = auth.uid()::TEXT);
+
+-- ---- Sensible sizes, so one account can't fill the database for everyone ----
+CREATE OR REPLACE FUNCTION public.check_size()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF length(NEW::TEXT) > 1200000 THEN -- room for photos saved the old way, inside the row
+    RAISE EXCEPTION 'TOO_LARGE';
+  END IF;
+  IF TG_TABLE_NAME = 'wear_log' THEN
+    IF NEW.worn_on < DATE '2020-01-01' OR NEW.worn_on > current_date + 1
+       OR (SELECT count(*) FROM public.wear_log w WHERE w.user_id = NEW.user_id AND w.worn_on = NEW.worn_on) >= 100 THEN
+      RAISE EXCEPTION 'TOO_MANY';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.check_size() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS size_ok ON public.clothes;
+CREATE TRIGGER size_ok BEFORE INSERT OR UPDATE ON public.clothes
+FOR EACH ROW EXECUTE FUNCTION public.check_size();
+DROP TRIGGER IF EXISTS size_ok ON public.wear_log;
+CREATE TRIGGER size_ok BEFORE INSERT OR UPDATE ON public.wear_log
+FOR EACH ROW EXECUTE FUNCTION public.check_size();
+
 -- To give someone a plan by hand, change the email and plan, then run this without the dashes:
 --   INSERT INTO public.subscriptions (user_id, email, plan)
 --   SELECT id, email, 'pro' FROM auth.users WHERE email = 'person@example.com'

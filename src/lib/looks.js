@@ -5,7 +5,7 @@ import { getCurrentUser } from './auth';
 
 // Outfits people put together themselves. Signed-in users keep them on this device;
 // visitors keep them for this browser tab only, like their practice wardrobe.
-const MAX_LOOKS = 50;
+export const MAX_LOOKS = 50;
 
 function storage() {
   if (typeof window === 'undefined') return null;
@@ -27,8 +27,12 @@ export function getLooks() {
 }
 
 function write(looks) {
-  storage()?.setItem(key(), JSON.stringify(looks.slice(0, MAX_LOOKS)));
-  return looks.slice(0, MAX_LOOKS);
+  try {
+    storage()?.setItem(key(), JSON.stringify(looks));
+  } catch {
+    return getLooks(); // no room on this device: show what is really saved
+  }
+  return looks;
 }
 
 export function saveLook(itemIds) {

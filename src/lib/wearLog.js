@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
-import { getCurrentUser } from './auth';
+import { getCurrentUser, needSession } from './auth';
 import { getClothes, incrementWear, updateCloth } from './store';
 
 // What was worn on which day: { days: { 'YYYY-MM-DD': [clothId, ...] }, pending: [...] }.
@@ -107,7 +107,9 @@ function write(log, { silent = false } = {}) {
   if (!silent) window.dispatchEvent(new Event(CHANGED));
 }
 
+let edits = 0; // goes up with every change made here
 function queue(log, op) {
+  edits += 1;
   // A newer action on the same item and day replaces the older one
   log.pending = log.pending.filter((p) => !(p.day === op.day && p.id === op.id));
   log.pending.push(op);
@@ -206,6 +208,27 @@ export function unlogWear(id, day) {
   return clothes;
 }
 
+/** Signing out: takes the history off this device, unless something still has to be saved. */
+export function forgetLocalWear() {
+  if (userId() && !read().pending.length) window.localStorage.removeItem(storageKey());
+}
+
+/** React hook: today's date, also right when the app was left open overnight. Null on the server. */
+export function useToday() {
+  const [today, setToday] = useState(null);
+  useEffect(() => {
+    const check = () => setToday(dayKey());
+    check();
+    const timer = setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  return today;
+}
+
 /* ---------- cloud sync ---------- */
 
 let flushing = null;
@@ -231,6 +254,7 @@ function flush() {
   flushing = (async () => {
     try {
       const { pending } = read();
+      if (pending.length) await needSession(uid);
       const invalid = pending.filter((p) => !isUuid(p.id) || !isDayKey(p.day));
       if (invalid.length) dropPending(invalid);
 
@@ -284,23 +308,32 @@ export async function syncWearLog() {
   if (!(await flush())) return getWearLog();
 
   try {
+    await needSession(uid);
+    const seen = edits;
     const since = shiftDay(dayKey(), -SYNC_DAYS);
-    const { data, error } = await supabase
-      .from('wear_log')
-      .select('worn_on, cloth_id')
-      .eq('user_id', uid)
-      .gte('worn_on', since)
-      .order('worn_on', { ascending: false })
-      .limit(10000);
-    if (error) {
-      warnOnce(error);
-      return getWearLog();
+    const data = [];
+    for (;;) {
+      // The database hands out at most 1000 rows at a time
+      const { data: rows, error } = await supabase
+        .from('wear_log')
+        .select('worn_on, cloth_id')
+        .eq('user_id', uid)
+        .gte('worn_on', since)
+        .order('worn_on', { ascending: false })
+        .order('cloth_id')
+        .range(data.length, data.length + 999);
+      if (error) {
+        warnOnce(error);
+        return getWearLog();
+      }
+      data.push(...rows);
+      if (rows.length < 1000) break;
     }
 
     const log = read();
-    if (log.pending.length || userId() !== uid) return log.days; // something changed meanwhile
+    if (log.pending.length || seen !== edits || userId() !== uid) return log.days; // something changed meanwhile
     const days = {};
-    (data || []).forEach((row) => {
+    data.forEach((row) => {
       const day = String(row.worn_on).slice(0, 10);
       if (!isDayKey(day)) return;
       (days[day] ||= []).push(String(row.cloth_id));

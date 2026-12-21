@@ -20,8 +20,6 @@ export default function Navbar() {
 
   const plan = useMyPlan();
 
-  const isLandingPage = pathname === '/';
-
   const navLinks = [
     { name: 'Dashboard', href: '/dashboard' },
     { name: 'My Wardrobe', href: '/wardrobe' },
@@ -36,27 +34,27 @@ export default function Navbar() {
     const stopAuth = initAuthListener();
 
     const handleAuthChange = (e) => {
-      setUser(e?.detail || getCurrentUser());
+      setUser(e?.detail ?? getCurrentUser());
     };
     const handleOpenAuth = (e) => {
       setAuthMode(e?.detail?.mode || 'login');
       setIsAuthModalOpen(true);
     };
 
-    window.addEventListener('wardrobe_auth_changed', handleAuthChange);
+    window.addEventListener('capsul_auth_changed', handleAuthChange);
     window.addEventListener('capsul_open_auth', handleOpenAuth);
     return () => {
       stopAuth();
-      window.removeEventListener('wardrobe_auth_changed', handleAuthChange);
+      window.removeEventListener('capsul_auth_changed', handleAuthChange);
       window.removeEventListener('capsul_open_auth', handleOpenAuth);
     };
   }, []);
 
   // Reserve room for the mobile bottom tab bar
   useEffect(() => {
-    document.body.classList.toggle('has-tabbar', !isLandingPage);
+    document.body.classList.add('has-tabbar');
     return () => document.body.classList.remove('has-tabbar');
-  }, [isLandingPage]);
+  }, []);
 
   const openAuth = (mode) => {
     setAuthMode(mode);
@@ -85,7 +83,7 @@ export default function Navbar() {
 
   const handleLogout = () => {
     logoutUser();
-    setIsUserMenuOpen(false);
+    closeMenu();
   };
 
   return (
@@ -109,7 +107,7 @@ export default function Navbar() {
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center space-x-1 h-full">
-              {!isLandingPage && navLinks.map((link) => {
+              {navLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
                   <Link
@@ -153,7 +151,7 @@ export default function Navbar() {
                         {user.name?.split(' ')[0]}
                       </p>
                     </div>
-                    <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+                    <ChevronDown className="w-3.5 h-3.5 text-gray-500" />
                   </button>
 
                   {/* Dropdown Menu */}
@@ -167,7 +165,7 @@ export default function Navbar() {
                           {user.email}
                         </p>
                         <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-50 text-brand-700 capitalize">
-                          {user.provider === 'google' ? 'Google Account' : 'Verified Email'}
+                          {user.provider === 'google' ? 'Google account' : 'Email account'}
                         </span>
                       </div>
 
@@ -186,7 +184,7 @@ export default function Navbar() {
                           className="flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium"
                         >
                           <Sparkles className="w-4 h-4 text-brand-600" />
-                          <span>Outfit Suggestions</span>
+                          <span>Outfit Picker</span>
                         </Link>
                         <Link
                           href="/history"
@@ -207,6 +205,10 @@ export default function Navbar() {
                           <CreditCard className="w-4 h-4 text-brand-600" />
                           <span>My plan: {PLAN_NAMES[plan] || '...'}</span>
                         </button>
+                        <Link href="/account" onClick={closeMenu} className="flex items-center gap-2 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium">
+                          <User className="w-4 h-4 text-brand-600" />
+                          <span>Account</span>
+                        </Link>
                       </div>
 
                       <div className="border-t border-gray-100 pt-1">
@@ -250,7 +252,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => openAuth('login')}
-                  className="h-9 px-4 rounded-full text-sm font-semibold text-white bg-brand-600"
+                  className="h-10 px-4 rounded-full text-sm font-semibold text-white bg-brand-600"
                 >
                   Sign In
                 </button>
@@ -263,7 +265,8 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={toggleMenu}
-                aria-label="Toggle navigation menu"
+                aria-label="Menu"
+                aria-expanded={isMobileMenuOpen}
                 className="p-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 {isMobileMenuOpen ? (
@@ -315,6 +318,10 @@ export default function Navbar() {
                     <CreditCard className="w-4 h-4 text-brand-600" />
                     <span>My plan: {PLAN_NAMES[plan] || '...'}</span>
                   </button>
+                  <Link href="/account" onClick={closeMenu} className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg font-medium">
+                    <User className="w-4 h-4 text-brand-600" />
+                    <span>Account</span>
+                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -351,9 +358,8 @@ export default function Navbar() {
       />
 
       {/* Mobile bottom tab bar (app-style navigation) */}
-      {!isLandingPage && (
         <nav
-          aria-label="Main"
+          aria-label="Tabs"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-gray-200/80"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
@@ -381,7 +387,6 @@ export default function Navbar() {
             })}
           </div>
         </nav>
-      )}
     </>
   );
 }

@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import OutfitFigure, { Thumb, groupOutfit, bodyOrder } from '@/components/OutfitFigure';
 import { getClothes, fetchClothesFromCloud } from '@/lib/store';
 import {
+  useToday,
   useWearLog,
   syncWearLog,
   unlogWear,
@@ -31,8 +32,7 @@ function buildLink(day, today) {
 
 // Dates depend on the visitor's own clock and language, so the page is drawn only in the browser
 export default function HistoryPage() {
-  const [today, setToday] = useState(null);
-  useEffect(() => setToday(dayKey()), []);
+  const today = useToday();
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
@@ -51,16 +51,23 @@ export default function HistoryPage() {
 function HistoryView({ today }) {
   const [clothes, setClothes] = useState([]);
   const [selected, setSelected] = useState(today);
+  // Left open overnight: move on to the new day
+  const lastToday = useRef(today);
+  useEffect(() => {
+    if (selected === lastToday.current) setSelected(today);
+    lastToday.current = today;
+  }, [today]);
   const [month, setMonth] = useState(() => today.slice(0, 7)); // 'YYYY-MM'
   const days = useWearLog();
 
   useEffect(() => {
-    setClothes(getClothes());
-    const sync = () =>
+    const sync = () => {
+      setClothes(getClothes());
       fetchClothesFromCloud().then((synced) => {
         setClothes(synced);
         syncWearLog();
       });
+    };
     sync();
     window.addEventListener('capsul_auth_changed', sync);
     return () => window.removeEventListener('capsul_auth_changed', sync);
@@ -151,7 +158,7 @@ function HistoryView({ today }) {
                 type="button"
                 onClick={() => stepMonth(-1)}
                 aria-label="Previous month"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -161,7 +168,7 @@ function HistoryView({ today }) {
                 onClick={() => stepMonth(1)}
                 disabled={!canGoForward}
                 aria-label="Next month"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -169,7 +176,7 @@ function HistoryView({ today }) {
 
             <div className="grid grid-cols-7 gap-1 text-center mb-1" aria-hidden="true">
               {WEEKDAYS.map((d, i) => (
-                <span key={i} className="text-[11px] font-semibold text-gray-400">
+                <span key={i} className="text-[11px] font-semibold text-gray-500">
                   {d}
                 </span>
               ))}
@@ -228,7 +235,7 @@ function HistoryView({ today }) {
             aria-live="polite"
             className="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm scroll-mt-20"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
               {parseDay(selected).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
             <h2 className="text-lg font-bold text-gray-900 mb-4">{dayLabel(selected, today)}</h2>
@@ -241,14 +248,14 @@ function HistoryView({ today }) {
                     <li key={item.id} className="flex items-center justify-between gap-2">
                       <span className="min-w-0">
                         <span className="block text-xs font-semibold text-gray-900 truncate">{item.name}</span>
-                        <span className="block text-[11px] text-gray-400 capitalize truncate">{item.subcategory || item.category}</span>
+                        <span className="block text-[11px] text-gray-500 capitalize truncate">{item.subcategory || item.category}</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setClothes(unlogWear(item.id, selected))}
                         aria-label={`Remove ${item.name} from ${dayLabel(selected, today)}`}
                         title="Remove from this day"
-                        className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50"
+                        className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:text-rose-600 hover:bg-rose-50"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -314,7 +321,7 @@ function HistoryView({ today }) {
                       </span>
                     </div>
                     <p className="mt-1.5 px-0.5 text-[11px] font-medium text-gray-800 truncate">{item.name}</p>
-                    <p className="px-0.5 text-[10px] text-gray-400 truncate">{lastWornText(item.lastWornDays)}</p>
+                    <p className="px-0.5 text-[10px] text-gray-500 truncate">{lastWornText(item.lastWornDays)}</p>
                   </Link>
                 </li>
               ))}

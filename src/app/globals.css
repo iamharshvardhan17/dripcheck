@@ -26,7 +26,7 @@
   }
   /* Clear, consistent keyboard focus */
   :focus-visible {
-    outline: 2px solid #dc4a35;
+    outline: 2px solid #c9412f;
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -68,41 +68,10 @@
 }
 
 /* Custom Utilities */
-.bg-brand-gradient {
-  background: linear-gradient(135deg, #FFF3EE 0%, #FFE6DE 50%, #FFFFFF 100%);
-}
-
-.bg-hero-glow {
-  background: radial-gradient(circle at 50% 20%, rgba(239, 102, 80, 0.15) 0%, transparent 60%);
-}
-
-.text-gradient-brand {
-  background: linear-gradient(135deg, #b83a28 0%, #e8704f 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .glass {
   background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(12px) saturate(1.4);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
-}
-
-/* Skeleton loading shimmer */
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background-color: #f3f4f6;
-  border-radius: 0.75rem;
-}
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
-  animation: shimmer 1.4s infinite;
 }
 
 /* Compatibility with existing `animate-in` / `fade-in` / `slide-in-from-bottom` classes */

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { billingReady, dodo, portalUrl, productFor } from '@/lib/server/dodo';
+import { STILL_PAYING, dodo, payingNow, paymentsOpen, portalUrl, productFor } from '@/lib/server/dodo';
 import { overLimit, signedIn } from '@/lib/server/session';
 
 export const runtime = 'nodejs';
@@ -7,11 +7,14 @@ export const dynamic = 'force-dynamic';
 
 const fail = (status, error) => NextResponse.json({ error }, { status });
 
-// Someone who already pays changes their plan instead of starting a second one
-const STILL_PAYING = ['active', 'past_due', 'on_hold', 'paused'];
+// A customer from test mode doesn't exist in live mode: carry on as if they were new
+const missing = (err) => {
+  if ([400, 404, 422].includes(err?.status)) return null;
+  throw err;
+};
 
 export async function POST(req) {
-  if (!billingReady()) return fail(503, 'not_open');
+  if (!paymentsOpen()) return fail(503, 'not_open');
   const session = await signedIn(req);
   if (!session) return fail(401, 'sign_in_required');
   const { user, db } = session;
@@ -33,17 +36,25 @@ export async function POST(req) {
 
   const { origin } = new URL(req.url);
   try {
+    const home = `${origin}/wardrobe`;
     if (current?.provider_subscription_id && STILL_PAYING.includes(current.status)) {
-      return NextResponse.json({ url: await portalUrl(current.provider_customer_id, `${origin}/wardrobe`) });
+      const url = await portalUrl(current.provider_customer_id, home).catch(missing);
+      if (url) return NextResponse.json({ url });
     }
-    const checkout = await dodo('/checkouts', {
-      product_cart: [{ product_id: product, quantity: 1 }],
-      customer: current?.provider_customer_id
-        ? { customer_id: current.provider_customer_id }
-        : { email: user.email, name: user.user_metadata?.full_name || user.user_metadata?.name || undefined },
-      metadata: { user_id: user.id }, // how the webhook knows whose plan this is
-      return_url: `${origin}/wardrobe?paid=${plan}`,
-    });
+    // Paid a moment ago, and the plan isn't saved here yet
+    const [paid] = await payingNow(user.id);
+    if (paid) return NextResponse.json({ url: await portalUrl(paid.customer.customer_id, home) });
+
+    const start = (customer) =>
+      dodo('/checkouts', {
+        product_cart: [{ product_id: product, quantity: 1 }],
+        customer,
+        metadata: { user_id: user.id }, // how the webhook knows whose plan this is
+        return_url: `${home}?paid=${plan}&cycle=${cycle === 'yearly' ? 'yearly' : 'monthly'}`,
+      });
+    const byEmail = { email: user.email, name: user.user_metadata?.full_name || user.user_metadata?.name || undefined };
+    const known = current?.provider_customer_id;
+    const checkout = (known && (await start({ customer_id: known }).catch(missing))) || (await start(byEmail));
     return NextResponse.json({ url: checkout.checkout_url });
   } catch (err) {
     console.error('[billing/checkout]', err?.message || err);

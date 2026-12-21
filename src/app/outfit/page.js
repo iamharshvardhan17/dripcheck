@@ -9,7 +9,7 @@ import { suggestOutfits } from '@/lib/wardrobeEngine';
 import { OCCASIONS, SEASONS } from '@/lib/constants';
 import { aiSuggestOutfits, aiEnabled } from '@/lib/aiClient';
 import { getCurrentUser, openAuthModal } from '@/lib/auth';
-import { billingOpen, useMyPlan } from '@/lib/billing';
+import { billingOpen, useMyPlan, getMyPlan } from '@/lib/billing';
 import { hasFinder, money, openPlans, planById, plansFirst } from '@/lib/plans';
 import OutfitBuilder from '@/components/OutfitBuilder';
 import { OutfitRows, outfitItems } from '@/components/OutfitFigure';
@@ -18,7 +18,6 @@ import {
   Sparkles,
   Check,
   Plus,
-  ArrowRight,
   Layers,
   CheckCircle2,
   AlertCircle,
@@ -99,18 +98,28 @@ export default function OutfitPage() {
   const wearDays = useWearLog();
   const clothesWithWear = useMemo(() => withLastWorn(clothes, wearDays), [clothes, wearDays]);
 
+  // Clothes, again whenever someone signs in or out
+  useEffect(() => {
+    const sync = () => {
+      setClothes(getClothes());
+      setOutfits([]);
+      setHasGenerated(false);
+      setWornOutfits({});
+      fetchClothesFromCloud().then((synced) => {
+        setClothes(synced);
+        syncWearLog();
+      });
+    };
+    sync();
+    window.addEventListener('capsul_auth_changed', sync);
+    return () => window.removeEventListener('capsul_auth_changed', sync);
+  }, []);
+
   // Determine default season based on month
   useEffect(() => {
-    const loadedClothes = getClothes();
-    setClothes(loadedClothes);
-    fetchClothesFromCloud().then((synced) => {
-      setClothes(synced);
-      syncWearLog();
-    });
-
     const month = new Date().getMonth(); // 0 = Jan, 11 = Dec
-    if (month >= 3 && month <= 5) {
-      setSelectedSeason('summer'); // Apr - Jun
+    if (month >= 2 && month <= 5) {
+      setSelectedSeason('summer'); // Mar - Jun
     } else if (month >= 6 && month <= 8) {
       setSelectedSeason('monsoon'); // Jul - Sep
     } else {
@@ -156,7 +165,7 @@ export default function OutfitPage() {
   // Visitors try it on the sample closet; with your own clothes it belongs to Pro.
   // Until paying opens nobody could unlock it, so people see the plans once and carry on.
   const handleFind = async () => {
-    if (!signedIn || canFind) handleGenerate();
+    if (!signedIn || canFind || hasFinder(await getMyPlan())) handleGenerate();
     else if (await billingOpen()) openPlans({ reason: 'find' });
     else plansFirst('find', () => handleGenerate());
   };
@@ -181,7 +190,7 @@ export default function OutfitPage() {
         <div className="text-center max-w-2xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 mb-3">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{aiOn ? 'AI Stylist' : 'Smart Stylist'}</span>
+            <span>{aiOn ? 'AI Stylist' : 'Outfit Picker'}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">
             What should I wear?
@@ -189,7 +198,7 @@ export default function OutfitPage() {
           <p className="mt-2 text-sm sm:text-base text-gray-500">
             {mode === 'build'
               ? 'Put a look together yourself: pick a top, bottom, shoes, bag and more.'
-              : 'Pick an occasion and we\'ll find the perfect outfit from your wardrobe.'}
+              : 'Pick an occasion and we\'ll look for an outfit in your wardrobe.'}
           </p>
 
           {/* Get ideas vs make my own */}
@@ -248,6 +257,7 @@ export default function OutfitPage() {
                   <button
                     key={occ.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedOccasion(occ.value)}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-2xl border text-center transition-all ${
                       isSelected
@@ -280,8 +290,9 @@ export default function OutfitPage() {
                   <button
                     key={season.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedSeason(season.value)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all border ${
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all border ${
                       isSelected
                         ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
                         : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
@@ -302,7 +313,7 @@ export default function OutfitPage() {
                 className="block text-sm font-bold text-gray-900 uppercase tracking-wider mb-3"
               >
                 3. Anything else?{' '}
-                <span className="normal-case tracking-normal font-normal text-gray-400">Optional</span>
+                <span className="normal-case tracking-normal font-normal text-gray-500">Optional</span>
               </label>
               <input
                 id="stylist-note"
@@ -318,14 +329,14 @@ export default function OutfitPage() {
 
           {/* Generate Button */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100">
-            <p className="text-xs text-gray-400 text-center sm:text-left">
+            <p className="text-xs text-gray-500 text-center sm:text-left">
               {clothes.length === 0 ? (
-                <span className="text-amber-600 flex items-center gap-1">
+                <span className="text-amber-700 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
-                  Your wardrobe is empty. Add clothes in the Wardrobe tab first!
+                  Your wardrobe is empty. Add some clothes first.
                 </span>
               ) : (
-                `Matching against ${clothes.length} items in your closet`
+                `Looks through your ${clothes.length} clothes`
               )}
             </p>
 
@@ -340,7 +351,7 @@ export default function OutfitPage() {
               }`}
             >
               <Sparkles className="w-4 h-4" />
-              <span>{isGenerating ? 'Styling Your Look...' : 'Find My Outfit'}</span>
+              <span>{isGenerating ? 'Looking...' : 'Find My Outfit'}</span>
             </button>
           </div>
         </div>
@@ -352,12 +363,12 @@ export default function OutfitPage() {
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-gray-900 animate-pulse">
-              {aiActive ? 'Your AI stylist is putting looks together...' : 'Curating your best look...'}
+              {aiActive ? 'Your AI stylist is putting looks together...' : 'Looking through your clothes...'}
             </h3>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
               {aiActive
                 ? 'Checking the occasion, the weather and what goes with what. This can take a few seconds.'
-                : 'Analyzing color harmony, seasonality, and occasion rules from your wardrobe.'}
+                : 'Matching colors, season and occasion.'}
             </p>
 
             {/* Shimmer skeleton cards */}
@@ -392,7 +403,7 @@ export default function OutfitPage() {
                   Suggested Outfits
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Tailored for{' '}
+                  For{' '}
                   <span className="font-semibold text-gray-700 capitalize">
                     {selectedOccasion}
                   </span>{' '}
@@ -432,10 +443,10 @@ export default function OutfitPage() {
               </div>
             )}
 
-            {source === 'rules' && !aiActive && outfits.length > 0 && (
+            {source === 'rules' && !canFind && outfits.length > 0 && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-brand-50 border border-brand-100">
                 <p className="text-sm text-gray-700">
-                  These are quick matches made without AI.{' '}
+                  These are matched by color, season and occasion.{' '}
                   {aiOn ? 'The AI stylist is part of Pro' : 'An AI stylist is coming soon to Pro'}, {money(planById('pro').monthly)} a month.
                 </p>
                 <button
@@ -451,14 +462,14 @@ export default function OutfitPage() {
             {/* Empty State */}
             {outfits.length === 0 ? (
               <div className="bg-white rounded-3xl p-10 border border-gray-100 shadow-sm text-center max-w-xl mx-auto">
-                <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-4">
                   <Layers className="w-8 h-8" />
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 mb-1">
                   No matching outfits found
                 </h3>
                 <p className="text-xs sm:text-sm text-gray-500 mb-6">
-                  Try a different occasion, select &apos;All Seasons&apos;, or add more tops and bottoms to your wardrobe!
+                  Try a different occasion, select &apos;All Seasons&apos;, or add more tops and bottoms.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
@@ -472,7 +483,7 @@ export default function OutfitPage() {
                     Try All Seasons
                   </button>
                   <Link
-                    href="/wardrobe"
+                    href="/wardrobe?add=1"
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -492,14 +503,10 @@ export default function OutfitPage() {
                       className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
                     >
                       <div>
-                        {/* Top Meta: Option Index & Score Badge */}
+                        {/* Which look this is */}
                         <div className="flex items-center justify-between mb-4">
-                          <span className="text-xs font-bold text-gray-400 tracking-wider uppercase">
-                            Look #{index + 1}
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-brand-50 text-brand-700 border border-brand-100">
-                            <Sparkles className="w-3 h-3 text-brand-500" />
-                            {outfit.score}% match
+                          <span className="text-xs font-bold text-gray-500 tracking-wider uppercase">
+                            Look {index + 1}
                           </span>
                         </div>
 
@@ -511,7 +518,7 @@ export default function OutfitPage() {
                         {/* Reason / Stylist Note */}
                         <div className="bg-gray-50/80 rounded-xl p-3 border border-gray-100 mb-5">
                           <p className="text-xs text-gray-600 leading-relaxed">
-                            <span className="font-semibold text-gray-800">Stylist note:</span> {outfit.reason}
+                            {outfit.reason}
                           </p>
                         </div>
                       </div>
@@ -534,18 +541,18 @@ export default function OutfitPage() {
                         className={`w-full py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                           isWorn
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                            : 'bg-brand-600 hover:bg-brand-700 text-white shadow-xs active:scale-[0.99]'
+                            : 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm active:scale-[0.99]'
                         }`}
                       >
                         {isWorn ? (
                           <>
                             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            <span>Worn Today! (Logged)</span>
+                            <span>Worn today</span>
                           </>
                         ) : (
                           <>
                             <Check className="w-4 h-4" />
-                            <span>Wear This Outfit</span>
+                            <span>Wear this today</span>
                           </>
                         )}
                       </button>
