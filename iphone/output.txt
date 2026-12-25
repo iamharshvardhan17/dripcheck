@@ -1,0 +1,12 @@
+Built
+2842ADE0-EA39-4B18-B79F-3874B9EB5ECE iPhone 17
+com.capsulspace.app: 19669
+picture: 01-home
+picture: 02-wardrobe
+picture: 03-outfit
+picture: 04-outfit-mode-build
+picture: 05-history
+picture: 06-account
+picture: 07-wardrobe-add-1
+picture: 08-dark-phone
+19669	0	UIKitApplication:com.capsulspace.app[fb73][rb-legacy]

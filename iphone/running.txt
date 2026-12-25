@@ -1,0 +1,1 @@
+19669	0	UIKitApplication:com.capsulspace.app[fb73][rb-legacy]

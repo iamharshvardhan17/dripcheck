@@ -1,0 +1,141 @@
+{
+  "phone": "Android 14, Physical size: 1080x2400, 113.0.5672.136",
+  "results": [
+    {
+      "ok": true,
+      "name": "Opens on Home",
+      "note": "cold start 5876 ms",
+      "ms": 12942
+    },
+    {
+      "ok": true,
+      "name": "Nothing hides under the status bar or the gesture bar",
+      "note": {
+        "titleTop": 6,
+        "headerPadding": "0px",
+        "tabsBottom": 0,
+        "tabsPadding": "0px",
+        "height": 839,
+        "dpr": 2.625,
+        "wide": 0,
+        "statusBar": 52,
+        "embedded": true
+      },
+      "ms": 172
+    },
+    {
+      "ok": true,
+      "name": "Tab: Wardrobe",
+      "note": "",
+      "ms": 2841
+    },
+    {
+      "ok": true,
+      "name": "Tab: Outfits",
+      "note": "",
+      "ms": 2804
+    },
+    {
+      "ok": true,
+      "name": "Tab: History",
+      "note": "",
+      "ms": 2534
+    },
+    {
+      "ok": true,
+      "name": "A piece opens, and Back closes it",
+      "note": "",
+      "ms": 3081
+    },
+    {
+      "ok": true,
+      "name": "Back goes from a tab to Home, then out of the app",
+      "note": "",
+      "ms": 2673
+    },
+    {
+      "ok": true,
+      "name": "Mix and match by swiping",
+      "note": "Top: Classic White Tee, 3 of 5 -> Top: Sky Blue Tee, 4 of 5",
+      "ms": 7345
+    },
+    {
+      "ok": true,
+      "name": "Try it on",
+      "note": "6273 ms",
+      "ms": 8216
+    },
+    {
+      "ok": true,
+      "name": "Ideas for a wedding",
+      "note": "",
+      "ms": 12325
+    },
+    {
+      "ok": false,
+      "name": "Adding asks a visitor to sign up, not before",
+      "note": "Waited 15s for: the text \"Take photo\"",
+      "ms": 15784
+    },
+    {
+      "ok": false,
+      "name": "Continue with Google, and back into the app",
+      "note": "Waited 15s for: \"Home\" on the screen",
+      "ms": 15277
+    },
+    {
+      "ok": false,
+      "name": "Signing in with email works too",
+      "note": "Waited 15s for: \"Sign in\" on the screen",
+      "ms": 15166
+    },
+    {
+      "ok": false,
+      "name": "Several photos from the gallery, backgrounds removed",
+      "note": "Waited 15s for: \"Add clothes\" on the screen",
+      "ms": 19864
+    },
+    {
+      "ok": false,
+      "name": "The camera asks first, then the photo is added",
+      "note": "Waited 15s for: \"Add clothes\" on the screen",
+      "ms": 15192
+    },
+    {
+      "ok": false,
+      "name": "Without internet: opens, shows the clothes, keeps changes for later",
+      "note": "Waited 15s for: the clothes",
+      "ms": 21005
+    },
+    {
+      "ok": false,
+      "name": "The page starts again by itself where it was",
+      "note": "Waited 20s for: Wardrobe again",
+      "ms": 23352
+    },
+    {
+      "ok": false,
+      "name": "Shortcut on the app icon: Add clothes",
+      "note": "Waited 30s for: the text \"Take photo\"",
+      "ms": 31577
+    },
+    {
+      "ok": true,
+      "name": "Dark phones: the app stays light and readable",
+      "note": "",
+      "ms": 3908
+    },
+    {
+      "ok": true,
+      "name": "Large text on the phone",
+      "note": "",
+      "ms": 10598
+    },
+    {
+      "ok": true,
+      "name": "No crash and no error on any screen",
+      "note": "",
+      "ms": 466
+    }
+  ]
+}

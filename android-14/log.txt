@@ -1,0 +1,42 @@
+
+--------- beginning of main
+12-25 21:23:05.565  4111  4307 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.capsulspace.app/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-25 21:23:05.565  4111  4307 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-25 21:23:05.565  4111  4307 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.capsulspace.app/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-25 21:23:05.565  4111  4307 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-25 21:23:07.684  4297  4494 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:07.684  4297  4494 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:07.838  4297  4494 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:07.839  4297  4494 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:07.876  4297  4494 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:07.876  4297  4494 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:22.992  4111  4111 E Capacitor/Console: File: https://localhost/history/ - Line 0 - Msg: Access to fetch at 'https://capsulspace.vercel.app/api/ai/status' from origin 'https://localhost' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.
+12-25 21:25:23.437  6508  6558 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:23.437  6508  6558 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:23.510  6508  6558 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:23.510  6508  6558 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:23.536  6508  6558 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:23.536  6508  6558 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:43.471  6465  6465 E Capacitor/Console: File:  - Line 794 - Msg: Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+12-25 21:25:43.474  6465  6465 E Capacitor/Console: File: https://localhost/_next/static/chunks/4bd1b696-f785427dddbba9fb.js - Line 1 - Msg: Uncaught Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+12-25 21:26:07.413  6838  6895 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-25 21:26:08.050  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.051  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.125  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.126  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.152  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.152  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.164  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:08.165  6875  6928 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.189  7279  7333 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-25 21:26:44.190  7279  7355 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-25 21:26:44.875  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.875  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.922  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.922  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.954  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.955  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.967  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.967  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.974  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:44.974  7335  7384 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw

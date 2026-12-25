@@ -1,0 +1,25 @@
+2026-12-25 21:40:34.452 Df App[19669:f5c5] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-25 21:40:34.660 Df App[19669:f588] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-25 21:40:36.151 Df App[19669:f588] [com.apple.BoardServices:XPCErrors] [C:3] Alloc com.apple.inputservice.input-ui-host
+2026-12-25 21:40:36.153 Df App[19669:f588] [com.apple.xpc:connection] [0x109779900] failed to do a bootstrap look-up: xpc_error=[3: No such process]
+2026-12-25 21:40:36.613 Df App[19669:f5c9] [com.apple.xpc:connection] [0x1095bd2c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-25 21:40:37.524 Df App[19669:f588] [com.apple.xpc:connection] [0x1095bcc80] failed to do a bootstrap look-up: xpc_error=[3: No such process]
+2026-12-25 21:40:38.685 E  App[19669:f588] [com.apple.WebKit:ResourceLoadStatistics] Failed to request known fingerprinting scripts from WebPrivacy: Error Domain=WebPrivacyErrorDomain Code=1001 "List data not found" UserInfo={NSLocalizedDescription=List data not found}
+2026-12-25 21:40:39.420 Df App[19669:f5c9] [com.apple.AppSSO:SOClient] configurationWithCompletion: success = YES, error = (null)
+2026-12-25 21:40:40.538 E  App[19669:f627] [com.apple.TextInputUI:CandidateGeneration] Attempted to update accumulator from source type: 0, after completion has already been called for token:[B92DE878]. This is an error and will be ignored.
+2026-12-25 21:40:46.001 Df App[19669:f588] [com.apple.xpc:connection] [0x109714140] failed to do a bootstrap look-up: xpc_error=[3: No such process]
+2026-12-25 21:40:47.002 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.003 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.003 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.004 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.004 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.047 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.067 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.067 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.067 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.067 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.067 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.067 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.068 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.069 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50
+2026-12-25 21:40:47.069 E  App[19669:f645] [com.apple.imageio:com.apple.WebKit.WebContent] WebContent[19742] makeImagePlus:3799: *** ERROR: 'WEBP'-_reader->initImage[0] failed err=-50

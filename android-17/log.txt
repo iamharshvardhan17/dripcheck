@@ -1,0 +1,37 @@
+
+--------- beginning of main
+12-25 21:23:13.404  3252  3425 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:13.404  3252  3425 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:13.488  3252  3425 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:13.488  3252  3425 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:13.517  3252  3425 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:13.517  3252  3425 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:23:26.099  3181  3181 E Capacitor/Console: File: https://localhost/outfit/ - Line 0 - Msg: Access to fetch at 'https://capsulspace.vercel.app/api/ai/status' from origin 'https://localhost' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+12-25 21:24:41.794  3181  3181 E Capacitor/Console: File: https://localhost/tryon/ort/ort-wasm-simd-threaded.mjs - Line 46 - Msg: [0;93m2026-12-25 21:24:41.793498 [W:onnxruntime:Default, upsamplebase.h:252 UpsampleBase] `tf_half_pixel_for_nn` is deprecated since opset 13, yet this opset 13 model uses the deprecated attribute[m
+12-25 21:24:41.795  3181  3181 E Capacitor/Console: File: https://localhost/tryon/ort/ort-wasm-simd-threaded.mjs - Line 46 - Msg: [0;93m2026-12-25 21:24:41.794699 [W:onnxruntime:Default, upsamplebase.h:252 UpsampleBase] `tf_half_pixel_for_nn` is deprecated since opset 13, yet this opset 13 model uses the deprecated attribute[m
+12-25 21:24:41.795  3181  3181 E Capacitor/Console: File: https://localhost/tryon/ort/ort-wasm-simd-threaded.mjs - Line 46 - Msg: [0;93m2026-12-25 21:24:41.794799 [W:onnxruntime:Default, upsamplebase.h:252 UpsampleBase] `tf_half_pixel_for_nn` is deprecated since opset 13, yet this opset 13 model uses the deprecated attribute[m
+12-25 21:25:17.460  6068  6108 E chromium: [1225/212517.460467:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-25 21:25:18.019  6112  6152 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:18.020  6112  6152 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:18.034  6112  6152 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:18.034  6112  6152 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:25:35.890  6068  6068 E Capacitor/Console: File:  - Line 794 - Msg: Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+12-25 21:25:35.891  6068  6068 E Capacitor/Console: File: https://localhost/_next/static/chunks/4bd1b696-f785427dddbba9fb.js - Line 1 - Msg: Uncaught Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+12-25 21:25:59.677  6251  6279 E chromium: [1225/212559.677308:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-25 21:26:00.271  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.271  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.304  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.304  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.309  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.309  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.320  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.320  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.336  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:00.336  6283  6328 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:10.107  6450  6517 E chromium: [1225/212610.107664:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-25 21:26:10.638  6528  6564 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:10.639  6528  6564 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:10.661  6528  6564 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:10.661  6528  6564 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:10.672  6528  6564 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
+12-25 21:26:10.672  6528  6564 E chromium: [ERROR:cc/tiles/tile_manager.cc:998] WARNING: tile memory limits exceeded, some content may not draw
