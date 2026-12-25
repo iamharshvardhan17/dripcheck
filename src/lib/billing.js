@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { getCurrentUser } from './auth';
 import { postAsUser } from './api';
+import { isNativeApp } from './nativeApp';
+import { buyInStore, manageInStore, storeOpen, storeServerReady, syncStorePlan } from './storeBilling';
 
 // Which plan the signed-in user has. The database decides; this is only what the screens show.
 const CHANGED = 'capsul_plan_changed';
@@ -12,7 +14,18 @@ const keyFor = (uid) => `capsul_plan_${uid}`;
 
 let pending = null; // { uid, promise }
 
+// A plan bought in the app renews in the store; near its end date, ask the server to look again
+async function refreshStorePlan() {
+  const { data } = await supabase.from('subscriptions').select('provider, status, paid_until, updated_at').maybeSingle();
+  if (!['google', 'apple', 'store'].includes(data?.provider)) return;
+  // Near its end date, or not checked for a day (a refund, or a plan restarted in the store)
+  const nearEnd = !data.paid_until || Date.parse(data.paid_until) < Date.now() + 2 * 86400000;
+  if (!nearEnd && Date.parse(data.updated_at) > Date.now() - 86400000) return;
+  await syncStorePlan();
+}
+
 async function loadPlan(uid) {
+  await refreshStorePlan().catch(() => {});
   const { data, error } = await supabase.rpc('my_plan');
   if (!error && PLAN_IDS.includes(data)) {
     window.localStorage.setItem(keyFor(uid), data);
@@ -54,8 +67,9 @@ export function useMyPlan() {
 
 let openPromise = null;
 
+// In the app, plans are bought through Google Play and the App Store
 const askOpen = () =>
-  fetch('/api/billing/status').then((r) => {
+  isNativeApp() ? (storeOpen() ? storeServerReady() : Promise.resolve(false)).then((open) => ({ open })) : fetch('/api/billing/status').then((r) => {
     if (!r.ok) throw new Error(`status ${r.status}`);
     return r.json();
   });
@@ -73,7 +87,15 @@ export function billingOpen() {
 }
 
 /** Address of the payment page (or of the "manage my plan" page if they already pay). */
-export const startCheckout = (plan, cycle) => postAsUser('/api/billing/checkout', { plan, cycle });
+export const startCheckout = (plan, cycle) => (isNativeApp() ? buyInStore(plan, cycle) : postAsUser('/api/billing/checkout', { plan, cycle }));
+
+/** 'website' when the plan is paid on the website (or given by hand), 'store' when bought in the app, else null. */
+export async function planSource() {
+  if (!getCurrentUser()?.id) return null;
+  const { data } = await supabase.from('subscriptions').select('provider, status').maybeSingle();
+  if (!data || data.status === 'expired') return null;
+  return ['google', 'apple', 'store'].includes(data.provider) ? 'store' : 'website';
+}
 
 /** True when the last renewal couldn't be charged, so the plan is on pause until that is fixed. */
 export async function paymentProblem() {
@@ -86,7 +108,10 @@ export async function paymentProblem() {
 export const syncPayment = (subscription) => postAsUser('/api/billing/sync', { subscription });
 
 /** Address of the page where a customer changes, cancels or updates their card. */
-export const openBillingPortal = () => postAsUser('/api/billing/portal');
+export const openBillingPortal = () => (isNativeApp() ? manageInStore() : postAsUser('/api/billing/portal'));
 
 /** Deletes the signed-in person's account for good. True when it is gone. */
-export const deleteAccount = async () => (await postAsUser('/api/account/delete', { confirm: 'DELETE' })).ok;
+export const deleteAccount = async () => {
+  const res = await postAsUser('/api/account/delete', { confirm: 'DELETE' });
+  return res.ok ? { deleted: true, storePlan: Boolean(res.data?.storePlan) } : { deleted: false };
+};

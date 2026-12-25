@@ -1,7 +1,8 @@
 import { supabase } from './supabase';
 
 /*
- * Clothes photos live in a private storage folder per person: <user id>/<file>.jpg.
+ * Clothes photos live in a private storage folder per person: <user id>/<file>.jpg
+ * (.webp or .png when the background was removed).
  * A clothes row keeps only "photo:<path>". To show a photo we ask for a private link that
  * works for a week and keep it, so the browser can reuse the picture it already has.
  */
@@ -9,6 +10,9 @@ const BUCKET = 'photos';
 const TAG = 'photo:';
 const LINK_DAYS = 7;
 const DAY = 86400000;
+
+/** True for photos whose background was removed. Ordinary photos are always kept as JPG. */
+export const isCutout = (item) => /^data:image\/(webp|png)|\.(webp|png)(\?|$)/.test(item?.photo || item?.imageUrl || '');
 
 export const isDataUrl = (url) => typeof url === 'string' && url.startsWith('data:');
 export const photoFromRow = (value) => (value?.startsWith(TAG) ? { photo: value.slice(TAG.length), imageUrl: '' } : { imageUrl: value || '' });
@@ -23,7 +27,8 @@ let ready = true; // false when the storage folder hasn't been set up in Supabas
 export async function uploadPhoto(userId, item) {
   if (!ready) return null;
   const blob = await (await fetch(item.imageUrl)).blob();
-  const photo = `${userId}/${item.id}-${Date.now().toString(36)}.jpg`;
+  const type = { 'image/webp': 'webp', 'image/png': 'png' }[blob.type] || 'jpg';
+  const photo = `${userId}/${item.id}-${Date.now().toString(36)}.${type}`;
   const { error } = await supabase.storage.from(BUCKET).upload(photo, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000' });
   if (error) {
     if (/bucket not found/i.test(error.message)) {

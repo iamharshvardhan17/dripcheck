@@ -34,9 +34,10 @@ export default function RefundsPage() {
       <Section title="How to cancel">
         <List
           items={[
-            'Sign in and open the menu.',
+            'Sign in and tap your initial at the top right.',
             'Tap “My plan”, pick the plan you have, tap “See my plan” and then “Manage or cancel”. If a payment didn’t go through, tap “Fix payment” instead.',
-            'This opens a page run by Dodo Payments, where you can cancel.',
+            'On the website this opens a page run by Dodo Payments, where you can cancel.',
+            'Bought in the Android or iPhone app? Cancel in Google Play or the App Store: open the store on your phone, then Subscriptions.',
           ]}
         />
         <p>

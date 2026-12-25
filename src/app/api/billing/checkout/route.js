@@ -26,13 +26,16 @@ export async function POST(req) {
 
   const { data: current, error } = await db
     .from('subscriptions')
-    .select('status, provider_customer_id, provider_subscription_id')
+    .select('status, provider, provider_customer_id, provider_subscription_id')
     .eq('user_id', user.id)
     .maybeSingle();
   if (error) {
     console.error('[billing/checkout]', error.message);
     return fail(503, 'try_again');
   }
+
+  // Bought in the app: Google Play or the App Store bills it, so it is changed there
+  if (['google', 'apple', 'store'].includes(current?.provider) && STILL_PAYING.includes(current.status)) return fail(409, 'store_plan');
 
   const { origin } = new URL(req.url);
   try {

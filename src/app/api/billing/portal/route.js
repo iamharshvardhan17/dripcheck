@@ -15,10 +15,11 @@ export async function POST(req) {
 
   const { data, error } = await session.db
     .from('subscriptions')
-    .select('provider_customer_id')
+    .select('provider, provider_customer_id')
     .eq('user_id', session.user.id)
     .maybeSingle();
   if (error) return fail(503, 'try_again');
+  if (['google', 'apple', 'store'].includes(data?.provider)) return fail(409, 'store_plan');
   if (!data?.provider_customer_id) return fail(404, 'nothing_to_manage');
 
   try {

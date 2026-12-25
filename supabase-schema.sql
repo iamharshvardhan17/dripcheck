@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
   updated_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
+-- Where the plan is paid: 'website' (Dodo, or given by hand), 'google' or 'apple' (bought in the app)
+ALTER TABLE public.subscriptions ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'website';
+
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.subscriptions FROM anon, authenticated;
 GRANT SELECT ON public.subscriptions TO authenticated;
@@ -208,7 +211,8 @@ FOR EACH ROW EXECUTE FUNCTION public.check_size();
 --   INSERT INTO public.subscriptions (user_id, email, plan)
 --   SELECT id, email, 'pro' FROM auth.users WHERE email = 'person@example.com'
 --   ON CONFLICT (user_id) DO UPDATE
---   SET plan = EXCLUDED.plan, status = 'active', paid_until = NULL, updated_at = now();
+--   SET plan = EXCLUDED.plan, status = 'active', paid_until = NULL, updated_at = now(),
+--       provider = 'website', provider_subscription_id = NULL, provider_customer_id = NULL;
 
 -- ---- If you already have the OLD table (user_id was TEXT 'guest') ----
 -- 1) Old rows belong to nobody, so remove them:

@@ -158,6 +158,19 @@ export async function pieceFor(item, taps = null) {
   return piece;
 }
 
+/** Cuts out a photo that isn't saved yet (the add form). Resolves to a cut or null. */
+export const cutNewPhoto = (id, blob, { category, subcategory }) =>
+  run('cut', { key: `new:${id}`, blob, opts: { category, subcategory: String(subcategory || ''), taps: [] } });
+
+/** Remembers a cut-out made in the add form, so "Try it on" doesn't have to make it again. */
+export const keepCut = (item, cut) => savePiece(item, { stamp: stamp(item), cut, taps: [], adjust: {} });
+
+/** The same photo got a new address (it was uploaded): its cut-out is still good. */
+export async function photoMoved(before, after) {
+  const saved = await store('readonly', (s) => s.get(after.id));
+  if (saved?.stamp === stamp(before)) await store('readwrite', (s) => s.put({ ...saved, stamp: stamp(after) }, after.id));
+}
+
 /** Gets a newly saved photo ready, but only for people who have used "Try it on" before. */
 export async function prepare(item) {
   try {

@@ -1,18 +1,16 @@
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import LegalLinks from '@/components/LegalLinks';
+import AddFlow from '@/components/AddFlow';
+import AppStart from '@/components/AppStart';
 import Notice from '@/components/Notice';
 import PlansModal from '@/components/PlansModal';
 import VisitCounter from '@/components/VisitCounter';
 import { SITE } from '@/lib/site';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const display = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-display',
-  weight: ['600', '700', '800'],
-  display: 'swap',
-});
+// The fonts are part of the project, so a build never has to wait for another server
+const inter = localFont({ src: '../fonts/inter.woff2', variable: '--font-inter', weight: '100 900', display: 'swap' });
+const display = localFont({ src: '../fonts/plus-jakarta-sans.woff2', variable: '--font-display', weight: '200 800', display: 'swap' });
 
 export const metadata = {
   metadataBase: new URL(SITE),
@@ -28,18 +26,20 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#c9412f',
+  themeColor: '#ffffff',
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${inter.variable} ${display.variable}`}>
-      <body className="font-sans antialiased min-h-screen text-gray-900 bg-[#FFFAF7]">
+      <body className="font-sans antialiased min-h-screen text-gray-900 bg-white">
         {children}
         <LegalLinks />
+        <AddFlow />
         <PlansModal />
         <Notice />
         <VisitCounter />
+        <AppStart />
       </body>
     </html>
   );

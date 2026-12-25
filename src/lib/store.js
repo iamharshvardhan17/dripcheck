@@ -81,7 +81,9 @@ let memory = { key: null, list: [] };
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key === memory.key) memory = { key: null, list: [] }; // changed in another tab
+    if (e.key !== memory.key) return;
+    memory = { key: null, list: [] }; // changed in another tab
+    tellScreens();
   });
   window.addEventListener('online', () => push());
 }
@@ -114,9 +116,17 @@ export function getClothes() {
   return list;
 }
 
+/** Every screen that shows clothes listens for this (see useClothes). */
+const tellScreens = () => window.dispatchEvent(new CustomEvent('capsul_clothes_changed'));
+
 /** Keeps the list for the next visit too */
 export function saveClothes(clothes) {
   if (typeof window === 'undefined') return;
+  keepList(clothes);
+  tellScreens();
+}
+
+function keepList(clothes) {
   const list = clothes || [];
   if (isGuest()) {
     try {
@@ -228,7 +238,9 @@ async function sendItem(uid, item) {
   const kept = getClothes().find((c) => c.id === item.id);
   removePhotos([item.oldPhoto, !kept && current.photo]).catch(() => {}); // gone: deleted while it was being saved
   // For people who use "Try it on", cut the new photo out now so it is ready later
-  if (kept && isDataUrl(item.imageUrl)) import('./tryon').then((m) => m.prepare(kept)).catch(() => {});
+  if (kept && isDataUrl(item.imageUrl)) {
+    import('./tryon').then((m) => m.photoMoved(item, kept).then(() => m.prepare(kept))).catch(() => {});
+  }
 }
 
 /** Moves photos saved the old way (inside the row) to storage, one at a time in the background. */

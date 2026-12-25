@@ -52,13 +52,13 @@ export function dayLabel(key, today = dayKey()) {
   return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
-/** Short "last worn" text for a clothing item */
-export function lastWornText(lastWornDays) {
-  if (lastWornDays === undefined || lastWornDays === null) return 'Not worn yet';
-  if (lastWornDays <= 0) return 'Worn today';
-  if (lastWornDays === 1) return 'Worn yesterday';
-  if (lastWornDays < 60) return `Worn ${lastWornDays} days ago`;
-  return 'Not worn in 2+ months';
+/** When a piece of clothing was last worn, in a few words */
+export function lastWornText({ lastWornDays: days, timesWorn }) {
+  if (days === undefined || days === null) return timesWorn ? 'A while ago' : 'Not worn yet';
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 60) return `${days} days ago`;
+  return `${Math.round(days / 30)} months ago`;
 }
 
 /* ---------- storage ---------- */

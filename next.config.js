@@ -17,8 +17,8 @@ if (process.env.NODE_ENV === 'production') {
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' data: blob: https: ${supabase}`,
-      `connect-src 'self' data: blob: ${supabase} ${supabase.replace(/^http/, 'ws')} https://images.unsplash.com`,
+      `img-src 'self' data: blob: ${supabase}`,
+      `connect-src 'self' data: blob: ${supabase} ${supabase.replace(/^http/, 'ws')}`,
       "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",
@@ -39,4 +39,7 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// The phone app (npm run build:app): plain files that the app carries inside it
+const appConfig = { env: { CAPSUL_APP: '1' }, output: 'export', trailingSlash: true, images: { unoptimized: true }, poweredByHeader: false };
+
+module.exports = process.env.CAPSUL_APP === '1' ? appConfig : nextConfig;

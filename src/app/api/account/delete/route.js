@@ -20,10 +20,11 @@ export async function POST(req) {
 
   try {
     const db = adminDb();
-    const { data: sub, error } = await db.from('subscriptions').select('status, provider_subscription_id').eq('user_id', uid).maybeSingle();
+    const { data: sub, error } = await db.from('subscriptions').select('status, provider, provider_subscription_id').eq('user_id', uid).maybeSingle();
     if (error) throw error;
     // Never leave someone paying for an account that is gone
-    if (sub?.provider_subscription_id && STILL_PAYING.includes(sub.status)) {
+    const storePlan = ['google', 'apple', 'store'].includes(sub?.provider) && STILL_PAYING.includes(sub?.status);
+    if (!storePlan && sub?.provider_subscription_id && STILL_PAYING.includes(sub.status)) {
       const id = sub.provider_subscription_id;
       await cancelNow(id).catch(async (e) => {
         if (e?.status === 404) return;
@@ -45,7 +46,7 @@ export async function POST(req) {
 
     const { error: userError } = await db.auth.admin.deleteUser(uid); // clothes, history and plan go with it
     if (userError) throw userError;
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json({ deleted: true, storePlan }); // the store bills that plan, so the person cancels it there
   } catch (err) {
     console.error('[account/delete]', err?.message || err);
     return fail(502, 'try_again');

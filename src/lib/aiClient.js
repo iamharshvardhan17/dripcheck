@@ -2,13 +2,14 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { postAsUser } from './api';
+import { serverUrl } from './nativeApp';
 
 let enabledPromise = null;
 
 /** Resolves to true when the server has AI switched on. Checked once per page load. */
 export function aiEnabled() {
   if (!enabledPromise) {
-    enabledPromise = fetch('/api/ai/status')
+    enabledPromise = fetch(serverUrl('/api/ai/status'))
       .then((r) => (r.ok ? r.json() : { enabled: false }))
       .then((d) => Boolean(d.enabled))
       .catch(() => false);

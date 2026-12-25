@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { GOOGLE_KEY, googleClient, supabase } from './supabase';
+import { emailAddress, isNativeApp, openOutside, returnAddress, startApp } from './nativeApp';
 
 const STORAGE_KEY_USER = 'capsul_current_user';
 export const MIN_PASSWORD = 8;
@@ -180,6 +181,24 @@ function friendlyError(error, fallback) {
   return msg || fallback;
 }
 
+/** Starts the phone app's own parts. Safe to call more than once; does nothing on the website. */
+export const startNativeApp = (onScreen) => startApp(openedFromLink, onScreen).catch(() => {});
+
+/** Google's page sent the person back to the app: turn the one-time code into a sign-in. */
+async function openedFromLink(url) {
+  const code = new URL(url).searchParams.get('code');
+  if (!code) return; // closed or refused on Google's side
+  const { data, error } = await googleClient().auth.exchangeCodeForSession(code);
+  if (error || !data?.session) {
+    openAuthModal('login');
+    return;
+  }
+  const { access_token, refresh_token } = data.session;
+  const { data: mine } = await supabase.auth.setSession({ access_token, refresh_token });
+  window.localStorage.removeItem(GOOGLE_KEY); // the app's own sign-in has it now
+  if (mine?.session?.user) setCurrentUser(toSessionUser(mine.session.user));
+}
+
 /**
  * Keep the app session in sync with the real Supabase session.
  * This is what completes a Google sign-in after the redirect back to the app.
@@ -267,7 +286,7 @@ export async function registerWithEmail({ name, email, password }) {
       email: sanitizedEmail,
       password: cleanPassword,
       options: {
-        emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
+        emailRedirectTo: typeof window !== 'undefined' ? emailAddress('/dashboard') : undefined,
         data: { full_name: sanitizedName },
       },
     });
@@ -334,7 +353,7 @@ export async function sendPasswordReset(email) {
   if (!clean) throw new Error('Please enter your email address.');
   let error;
   try {
-    ({ error } = await supabase.auth.resetPasswordForEmail(clean, { redirectTo: `${window.location.origin}/dashboard` }));
+    ({ error } = await supabase.auth.resetPasswordForEmail(clean, { redirectTo: emailAddress('/dashboard') }));
   } catch (e) {
     error = e;
   }
@@ -358,14 +377,14 @@ export async function saveNewPassword(password) {
  * Redirects to Google; the session is completed by initAuthListener() on return.
  */
 export async function loginWithGoogle() {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-
+  const app = isNativeApp();
   let result;
   try {
-    result = await supabase.auth.signInWithOAuth({
+    result = await (app ? googleClient() : supabase).auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${origin}/dashboard`,
+        redirectTo: returnAddress('/dashboard'),
+        skipBrowserRedirect: app, // Google doesn't allow signing in inside an app's own page
         queryParams: { prompt: 'select_account' },
       },
     });
@@ -380,9 +399,8 @@ export async function loginWithGoogle() {
     }
     throw new Error(friendlyError(error, 'Google sign-in failed.'));
   }
-  if (data?.url && typeof window !== 'undefined') {
-    window.location.href = data.url;
-  }
+  if (data?.url && app) await openOutside(data.url); // comes back through openedFromLink
+  else if (data?.url && typeof window !== 'undefined') window.location.href = data.url;
   return null; // page is redirecting
 }
 
@@ -399,6 +417,7 @@ export async function logoutUser() {
     // Offline: the copies stay under this account's name and nobody else sees them in the app
   }
   try {
+    if (isNativeApp()) import('./storeBilling').then((m) => m.forgetStoreUser()).catch(() => {});
     await supabase.auth.signOut({ scope: 'local' }); // this device only, and works offline
   } catch (err) {
     console.warn('Supabase signOut error:', err);

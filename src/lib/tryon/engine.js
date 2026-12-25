@@ -3,6 +3,8 @@
  * Photos are not uploaded for this: the two small models are downloaded once and run here.
  */
 import { cutPhoto } from './cut';
+import { mainColors } from './color';
+import { prepare } from './pixels';
 import { dressLook } from './dress';
 
 const base = () => `${self.location.origin}/tryon/`;
@@ -102,16 +104,41 @@ async function readPhoto(photo) {
 
 const recent = new Map(); // photo and model answers, so a tap in the fix panel is quick
 
-/** Cuts the garment out of a photo. Resolves to { image, worn, cutOff, mask } or null. */
+/** A photo whose background was removed before: its see-through part already says where the garment is. */
+function alreadyCut({ data, width, height }) {
+  const mask = new Uint8Array(width * height);
+  let on = 0;
+  for (let i = 0; i < mask.length; i++) if (data[i * 4 + 3] > 127) { mask[i] = 1; on += 1; }
+  const share = on / mask.length;
+  if (share > 0.97 || share < 0.02) return null; // an ordinary photo
+  const image = prepare({ data: new Uint8ClampedArray(data), width, height });
+  return image && { image, worn: false, share, cutOff: { top: 0, bottom: 0, left: 0, right: 0 }, mask: { data: mask, width, height } };
+}
+
+function onWhite({ data }) {
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3] / 255;
+    for (let c = 0; c < 3; c++) data[i + c] = data[i + c] * a + 255 * (1 - a);
+    data[i + 3] = 255;
+  }
+}
+
+/** Cuts the garment out of a photo. Resolves to { image, worn, cutOff, mask, colors } or null. */
 export async function cut({ key, blob, opts }) {
   let r = recent.get(key);
   if (!r) {
     const photo = await pixels(blob, 800);
-    r = { photo, maps: await readPhoto(photo) };
+    r = { photo, ready: alreadyCut(photo) };
+    onWhite(photo);
     recent.set(key, r);
     if (recent.size > 4) recent.delete(recent.keys().next().value);
   }
-  return cutPhoto(r.photo, r.maps, opts);
+  let result = opts.taps?.length ? null : r.ready;
+  if (!result) {
+    r.maps ||= await readPhoto(r.photo);
+    result = cutPhoto(r.photo, r.maps, opts);
+  }
+  return result && { ...result, colors: mainColors(result.image) };
 }
 
 /** list: [{ item, cut, adjust }]; cut is null, { sample, worn, fit } or a result of cut(). */

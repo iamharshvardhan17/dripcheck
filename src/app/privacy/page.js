@@ -15,7 +15,7 @@ export default function PrivacyPage() {
       short={[
         'We save what the app needs: your account details, your clothes and what you wore.',
         'We don’t sell your data, show ads or follow you on other websites. We only count visits, without cookies.',
-        '“Try it on” works on your own device. Your photos are not sent anywhere for it.',
+        'Taking the background away and “Try it on” happen on your own device. Your photos are not sent anywhere for it.',
       ]}
     >
       <Section title="Who we are">
@@ -39,14 +39,14 @@ export default function PrivacyPage() {
       <Section title="What stays on your device">
         <List
           items={[
-            'Outfits you put together and save. They are kept only in the browser where you made them, not in your account.',
-            'The cut-out pictures made for “Try it on”, and which mannequin you picked. The cut-outs are deleted when you sign out.',
+            'Outfits you put together and save. They are kept only in the browser or app where you made them, not in your account.',
+            'The cut-out pictures of your clothes, and which mannequin you picked. The cut-outs are deleted when you sign out.',
             'A copy of your clothes and wear history, so the app opens fast and works with a weak connection.',
             'Your sign-in, and which plan you have.',
           ]}
         />
         <p>
-          Signing out removes the copy of your clothes and wear history from that browser, unless something is still waiting to be saved to your account. Saved outfits stay in the browser. On a shared device, you can also clear this site’s data in the browser settings.
+          Signing out removes the copy of your clothes and wear history from that browser or app, unless something is still waiting to be saved to your account. Saved outfits stay there. On a shared device, you can also clear this site’s data in the browser settings.
         </p>
         <p>
           If you look around without an account, your changes stay in that browser tab and go away when you close it.
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
             <><B>Vercel</B> hosts the website and counts visits. Like most hosts, it can record basic details such as your IP address and browser.</>,
             <><B>Google</B> signs you in, if you choose “Continue with Google”.</>,
             <><B>Dodo Payments</B> sells our paid plans. We give it your name, email and account number when you go to pay. It collects your card and billing details itself and keeps its own payment records.</>,
-            <><B>Unsplash</B> supplies the sample photos on our pages. Your browser loads these from it, so it can see your IP address.</>,
+            <><B>Google Play or the App Store</B> sells plans in our phone app, and <B>RevenueCat</B> tells us which plan was bought. It gets your account number and the purchase, not your name, email or card.</>,
           ]}
         />
         <p>
@@ -87,12 +87,12 @@ export default function PrivacyPage() {
         />
       </Section>
 
-      <Section title="How long we keep it, and deleting it">
+      <Section id="delete" title="How long we keep it, and deleting it">
         <p>
           We keep your information while you have an account. You can change or delete any piece of clothing in the app, and take a day’s wear out of “What I Wore”. If you delete a piece, its photo and details are removed from your account. The dates you wore it can stay in your history without them.
         </p>
         <p>
-          To delete your whole account, open the menu, tap “Account” and then “Delete my account”. This removes your account, clothes, photos, wear history and plan record from our database, and cancels a paid plan so you are not charged again. If you can’t sign in, contact us from the email you signed up with.
+          To delete your whole account, tap your initial at the top right to open “Account”, and then “Delete my account”. This removes your account, clothes, photos, wear history and plan record from our database, and cancels a plan paid on our website so you are not charged again. A plan bought in the phone app is cancelled in Google Play or the App Store. If you can’t sign in, contact us from the email you signed up with.
         </p>
       </Section>
 

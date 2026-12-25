@@ -29,6 +29,12 @@ export async function savePlan(sub, graceEnds) {
 
   // An old or failed subscription ending must not switch off the one they are using now
   const another = current && current.provider_subscription_id !== sub.subscription_id;
+  // Already paying in the app: stop this one, so nobody pays twice
+  if (another && ['google', 'apple', 'store'].includes(current.provider) && STILL_PAYING.includes(current.status) && STILL_PAYING.includes(sub.status)) {
+    await cancelNow(sub.subscription_id);
+    console.error('[billing] REFUND NEEDED: paid on the website while paying in the app', sub.subscription_id);
+    return;
+  }
   if (another && STILL_PAYING.includes(current.status)) {
     if (!STILL_PAYING.includes(sub.status)) return;
     // Paid twice, e.g. from two tabs: keep the newer one and stop the other, so nobody is charged double
@@ -53,6 +59,7 @@ export async function savePlan(sub, graceEnds) {
     status: sub.status,
     paid_until: (sub.status === 'past_due' && graceEnds) || sub.next_billing_date,
     provider_customer_id: sub.customer?.customer_id,
+    provider: 'website',
     provider_subscription_id: sub.subscription_id,
     updated_at: new Date().toISOString(),
   });

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="com.capsulspace.app://open/wardrobe?add=1"
+            android:targetClass="com.capsulspace.app.MainActivity"
+            android:targetPackage="com.capsulspace.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="mix"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_mix"
+        android:shortcutShortLabel="@string/shortcut_mix">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="com.capsulspace.app://open/outfit?mode=build"
+            android:targetClass="com.capsulspace.app.MainActivity"
+            android:targetPackage="com.capsulspace.app" />
+    </shortcut>
+</shortcuts>

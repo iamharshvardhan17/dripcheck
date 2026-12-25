@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import ItemPhoto from './ItemPhoto';
 
 const SPEED = 28; // px per second while flowing on its own
 const RESUME_AFTER = 1800; // ms after the last touch, drag or arrow tap
@@ -194,17 +195,8 @@ export default function ClothesStrip({ items }) {
           <ul key={copy} aria-hidden={copy !== 1 || undefined} className="flex flex-shrink-0">
             {items.map((item) => (
               <li key={`${item.id}-${copy}`} className="w-36 sm:w-44 pr-4 flex-shrink-0">
-                <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 shadow-soft">
-                  <img
-                    src={item.thumb}
-                    alt={copy === 1 ? item.name : ''}
-                    loading="lazy"
-                    draggable="false"
-                    className="w-full h-full object-cover pointer-events-none"
-                  />
-                </div>
-                <p className="mt-2 text-xs font-medium text-gray-700 truncate">{item.name}</p>
-                <p className="text-[11px] text-gray-500 capitalize">{item.subcategory}</p>
+                <ItemPhoto item={item} alt="" className="w-full aspect-[4/5] rounded-3xl pointer-events-none" />
+                <p className="mt-2.5 text-sm font-medium text-gray-900 truncate">{item.name}</p>
               </li>
             ))}
           </ul>
@@ -218,7 +210,7 @@ export default function ClothesStrip({ items }) {
         type="button"
         onClick={() => step(-1)}
         aria-label="Show previous clothes"
-        className="absolute left-2 sm:left-4 top-[38%] -translate-y-1/2 w-9 h-9 rounded-full bg-white/95 shadow-lift border border-gray-100 text-gray-700 hover:text-brand-600 flex items-center justify-center active:scale-95"
+        className="absolute left-2 sm:left-4 top-[38%] -translate-y-1/2 w-11 h-11 rounded-full bg-white shadow-soft text-gray-900 flex items-center justify-center active:scale-95"
       >
         <ChevronLeft className="w-5 h-5" />
       </button>
@@ -226,7 +218,7 @@ export default function ClothesStrip({ items }) {
         type="button"
         onClick={() => step(1)}
         aria-label="Show more clothes"
-        className="absolute right-2 sm:right-4 top-[38%] -translate-y-1/2 w-9 h-9 rounded-full bg-white/95 shadow-lift border border-gray-100 text-gray-700 hover:text-brand-600 flex items-center justify-center active:scale-95"
+        className="absolute right-2 sm:right-4 top-[38%] -translate-y-1/2 w-11 h-11 rounded-full bg-white shadow-soft text-gray-900 flex items-center justify-center active:scale-95"
       >
         <ChevronRight className="w-5 h-5" />
       </button>

@@ -1,10 +1,12 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { getCurrentUser } from './auth';
 
 // Outfits people put together themselves. Signed-in users keep them on this device;
 // visitors keep them for this browser tab only, like their practice wardrobe.
+const CHANGED = 'capsul_looks_changed';
 export const MAX_LOOKS = 50;
 
 function storage() {
@@ -32,6 +34,7 @@ function write(looks) {
   } catch {
     return getLooks(); // no room on this device: show what is really saved
   }
+  window.dispatchEvent(new CustomEvent(CHANGED));
   return looks;
 }
 
@@ -42,4 +45,23 @@ export function saveLook(itemIds) {
 
 export function deleteLook(id) {
   return write(getLooks().filter((look) => look.id !== id));
+}
+
+/** Tells whether two sets of clothes are the same look, whatever the order. */
+export const lookKey = (ids) => ids.map(String).sort().join('|');
+
+/** React hook: this person's saved looks, always up to date. */
+export function useLooks() {
+  const [looks, setLooks] = useState([]);
+  useEffect(() => {
+    const read = () => setLooks(getLooks());
+    read();
+    window.addEventListener(CHANGED, read);
+    window.addEventListener('capsul_auth_changed', read);
+    return () => {
+      window.removeEventListener(CHANGED, read);
+      window.removeEventListener('capsul_auth_changed', read);
+    };
+  }, []);
+  return looks;
 }

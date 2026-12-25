@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Capsul Space</string>
+    <string name="title_activity_main">Capsul Space</string>
+    <string name="package_name">com.capsulspace.app</string>
+    <string name="custom_url_scheme">com.capsulspace.app</string>
+    <string name="shortcut_add">Add clothes</string>
+    <string name="shortcut_mix">Mix and match</string>
+</resources>

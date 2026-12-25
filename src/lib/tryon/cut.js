@@ -18,7 +18,7 @@ const ZONES = {
   ethnic: [[0.34, 0.66, 0.32, 0.85]],
 };
 
-function toLab(rgb, n) {
+export function toLab(rgb, n) {
   const out = new Float32Array(n * 3);
   const lin = new Float32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -41,7 +41,7 @@ function toLab(rgb, n) {
 }
 
 /** k-means on up to 1500 of the given pixels; returns [{c:[L,a,b], share}]. */
-function clusters(lab, idx, k) {
+export function clusters(lab, idx, k) {
   if (idx.length === 0) return [];
   const step = Math.max(1, Math.floor(idx.length / 1500));
   const pts = [];

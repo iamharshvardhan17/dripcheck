@@ -109,7 +109,7 @@ export default function TermsPage() {
 
       <Section title="Closing your account">
         <p>
-          You can stop using Capsul Space any time. To delete your account, open the menu, tap “Account” and then “Delete my account”. This also cancels a paid plan, so you are not charged again.
+          You can stop using Capsul Space any time. To delete your account, tap your initial at the top right to open “Account”, and then “Delete my account”. This also cancels a plan paid on our website, so you are not charged again. A plan bought in the phone app is cancelled in Google Play or the App Store.
         </p>
       </Section>
 
